@@ -2,7 +2,7 @@
 PY ?= python
 M ?=
 
-.PHONY: help setup test test-fast test-solutions test-module lint fmt lab up down data p1
+.PHONY: help setup test test-fast test-solutions test-module test-sql docs lint fmt lab up down data p1
 
 help:
 	@echo "setup           create .venv and install the course package + dev tools"
@@ -10,6 +10,8 @@ help:
 	@echo "test-fast       same, on the Krishiv engine (no JVM, seconds; skips streaming/Delta API tests)"
 	@echo "test-solutions  run the same tests against the reference solutions"
 	@echo "test-module M=04_pyspark_foundations   grade one module"
+	@echo "test-sql        grade the SQL module (30 exercises, easy to hard)"
+	@echo "docs            re-run the examples in the lessons and paste their real output"
 	@echo "lint / fmt      ruff check / ruff format"
 	@echo "lab             start JupyterLab locally"
 	@echo "up / down       start/stop the docker stack (lab + postgres + kafka)"
@@ -32,6 +34,12 @@ test-solutions:
 
 test-module:
 	pytest modules/$(M)
+
+test-sql:
+	pytest -q modules/01_sql_for_data_engineering
+
+docs:
+	python scripts/render_examples.py
 
 lint:
 	ruff check .

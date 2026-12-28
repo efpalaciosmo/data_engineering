@@ -1,114 +1,85 @@
 # Module 01 · SQL for data engineering
 
-> **Goal:** write the SQL that data engineering interviews and real pipelines actually need:
-> deduplication, windows, gaps-and-islands, sessionization, point-in-time joins and reconciliation.
-> You already know `SELECT ... JOIN ... GROUP BY`; this module is about the patterns on top.
+> **Goal:** write the SQL that real pipelines and data engineering interviews need, from clean
+> filters to deduplication, windows, SCD2, MERGE and incremental loads. You already know
+> `SELECT ... JOIN ... GROUP BY`; this module makes it reliable and fast to write.
 
-**Time:** ~8 h · **Engine:** DuckDB (fast, zero setup). Every pattern here runs unchanged or almost
-unchanged on Spark SQL (Databricks), T-SQL (Fabric Warehouse) and KQL has close equivalents (module 11).
+**When:** week 1 of the 8-week plan · **Time:** about 14 h (9 lessons + 30 exercises)
+**Engine:** DuckDB (runs locally, zero setup). The same SQL runs on Databricks SQL with small changes;
+lesson 9 lists them, and T-SQL for Fabric too.
 
-## 1. Theory (read, then do the exercises)
+## How to study this module
 
-### 1.1 Logical query processing order
-SQL is declarative, but it is *evaluated* in this logical order:
+1. Read a lesson **with the examples open in DuckDB**. Every example shows the real output it
+   produces, so you can check your understanding before running it. Then change something and rerun.
+2. Answer the "Check yourself" questions without looking. Open the answers only after.
+3. Do the lesson's exercises **without AI**. Run `make test-sql` (or `pytest modules/01_sql_for_data_engineering -k e03`
+   for one exercise). Each failing test tells you which row or column differs.
+4. Stuck for 20 minutes? Reread the lesson section, then look at the solution in `solutions/`,
+   close it, and write it again from memory the next day.
+5. Keep [cheatsheet.md](cheatsheet.md) open; it's the one page to review before an interview.
 
-`FROM/JOIN → WHERE → GROUP BY → HAVING → window functions → SELECT → DISTINCT → ORDER BY → LIMIT`
-
-Consequences you must be able to explain in an interview:
-- You cannot use a window function in `WHERE` (it doesn't exist yet). Wrap it in a CTE, or use
-  `QUALIFY` (Databricks SQL, DuckDB, Snowflake; *not* T-SQL).
-- `WHERE` filters rows before aggregation; `HAVING` filters groups after it.
-- A `LEFT JOIN` followed by `WHERE right.col = ...` silently becomes an inner join. Put the
-  predicate in the `ON` clause if you want to keep unmatched rows.
-
-### 1.2 NULL is not a value, it is "unknown"
-SQL uses three-valued logic (TRUE, FALSE, UNKNOWN). `NULL = NULL` is UNKNOWN, so:
-- Comparing columns for change detection needs `IS DISTINCT FROM` (null-safe), or `<=>` in Spark SQL.
-- `NOT IN (subquery)` returns nothing if the subquery contains a NULL. Prefer `NOT EXISTS` / anti-join.
-- `COUNT(col)` skips NULLs, `COUNT(*)` does not. `AVG` ignores NULLs (it is *not* `SUM/COUNT(*)`).
-
-### 1.3 Join types as set operations
-| Join | Keeps | Typical DE use |
-|---|---|---|
-| inner | matches only | enrich facts with dimensions |
-| left | all left rows | keep facts even if the dimension is late ("late-arriving dimension") |
-| full outer | everything | reconciliation between source and target |
-| semi (`EXISTS`, `LEFT SEMI JOIN` in Spark) | left rows that match, no duplication | filter by membership |
-| anti (`NOT EXISTS`, `LEFT ANTI JOIN`) | left rows with no match | "what is missing in target?" |
-| cross | Cartesian product | date spines, small config tables |
-
-Join cardinality matters more than syntax: **a join on a non-unique key multiplies rows**. Always know
-the grain (one row per what?) of both sides before joining. This is the #1 cause of wrong totals.
-
-### 1.4 Window functions
-`f(...) OVER (PARTITION BY p ORDER BY o frame)`
-- *Ranking*: `ROW_NUMBER` (unique), `RANK` (gaps on ties), `DENSE_RANK` (no gaps).
-- *Offset*: `LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE` (careful with the default frame!).
-- *Aggregates over a frame*: running totals, moving averages.
-
-The **frame** is the subtle part:
-- `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` → the previous 6 *rows*, whatever their dates.
-- `RANGE BETWEEN INTERVAL 6 DAYS PRECEDING AND CURRENT ROW` → rows whose order key is within 6 *days*.
-- Default frame with `ORDER BY` is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, which is why
-  `LAST_VALUE` "doesn't work" for most people.
-
-### 1.5 Patterns you will implement
-1. **Latest record per key** (dedup): `ROW_NUMBER() OVER (PARTITION BY key ORDER BY updated_at DESC, tie_breaker DESC) = 1`.
-   Always add a deterministic tie-breaker, otherwise reruns can pick different rows (non-idempotent pipeline).
-2. **Running and moving aggregates** with explicit frames.
-3. **Gaps and islands.** For consecutive integers (or dates) $d_1 < d_2 < \dots$, the quantity
-   $d_i - i$ is constant inside a run of consecutive values and jumps between runs. So
-   `date - ROW_NUMBER()` is a group key for "streaks". Dedupe first, or duplicates break the invariant.
-4. **Sessionization.** Mark a row as a session start when the gap to the previous event exceeds a
-   threshold, then `SUM(is_start) OVER (ORDER BY ts)` is the session id (a cumulative sum of an indicator).
-5. **Point-in-time (as-of) join** against an SCD Type 2 dimension: join on key and
-   `valid_from <= event_ts < coalesce(valid_to, infinity)` (half-open intervals avoid double matches).
-6. **Reconciliation** (data diff) between a source and a target: full outer join + null-safe comparison
-   (or a row hash), classified into missing / unexpected / changed.
-
-### 1.6 Dialect notes you will meet at work
-| Feature | DuckDB | Spark SQL (Databricks) | T-SQL (Fabric Warehouse) |
-|---|---|---|---|
-| filter on window | `QUALIFY` | `QUALIFY` | CTE + `WHERE` |
-| null-safe equality | `IS NOT DISTINCT FROM` | `<=>` or `IS NOT DISTINCT FROM` | `IS NOT DISTINCT FROM` (recent versions) |
-| upsert | `INSERT ... ON CONFLICT` / `MERGE` | `MERGE INTO` (Delta) | `MERGE` |
-| date diff | `date_diff('day', a, b)` | `datediff(b, a)` | `DATEDIFF(day, a, b)` |
-
-## 2. Exercises (attempt first, no AI)
-Each file in `exercises/` has the task in its header comment and a placeholder query. Replace the
-placeholder. Then run:
+Run the examples yourself:
 
 ```bash
-pytest modules/01_sql_for_data_engineering -q              # grades your SQL
-DE_TARGET=solutions pytest modules/01_sql_for_data_engineering -q   # only after you pass or get stuck for 30+ min
+duckdb                                   # or: python -c "import duckdb; ..." / the DuckDB extension in VS Code
+.read modules/01_sql_for_data_engineering/data/retail.sql
+SELECT * FROM orders LIMIT 5;
 ```
 
-| # | File | Pattern | Interview frequency |
+## The dataset
+
+A small retail company, designed so that every classic mistake shows up: customers without emails,
+an order with two payments (fan-out), an inactive product never sold, a customer with no orders,
+messy names and emails, refunds stored as text, clickstream events and monthly snapshots.
+See [data/retail.sql](data/retail.sql); it's short, read it once.
+
+`customers` · `products` · `stores` · `orders` · `order_items` · `payments` · `newsletter_subscribers` ·
+`web_events` · `raw_refunds` · `customer_snapshots`
+
+## Lessons
+
+| # | Lesson | Time | You'll be able to |
 |---|---|---|---|
-| 1 | `01_latest_record.sql` | dedup with deterministic tie-break | very high |
-| 2 | `02_running_and_moving.sql` | running total + 7-day calendar moving average | very high |
-| 3 | `03_gaps_and_islands.sql` | login streaks | high |
-| 4 | `04_sessionize.sql` | 30-minute sessions | high |
-| 5 | `05_point_in_time_join.sql` | as-of join to SCD2 | medium (senior roles: high) |
-| 6 | `06_reconcile.sql` | source vs target diff | medium, very common at work |
+| 1 | [SELECT, filters, CASE and NULLs](lessons/01_select_filter_nulls.md) | 1.5 h | filter and label rows, reason about NULL |
+| 2 | [Aggregation](lessons/02_aggregation.md) | 1.5 h | GROUP BY, HAVING, conditional aggregation, pivots |
+| 3 | [Joins and grain](lessons/03_joins.md) | 2 h | pick the join, avoid fan-out, anti joins |
+| 4 | [Subqueries, CTEs, set operations](lessons/04_subqueries_ctes_sets.md) | 1 h | build queries in named steps, diff tables |
+| 5 | [Windows I: ranking and dedup](lessons/05_window_ranking.md) | 1.5 h | top-N per group, latest record per key |
+| 6 | [Windows II: frames, LAG, LEAD](lessons/06_window_frames_lag.md) | 1.5 h | running totals, moving averages, growth |
+| 7 | [Dates, strings, safe casting](lessons/07_dates_strings_casting.md) | 1.5 h | clean raw text, quarantine bad rows, date spines |
+| 8 | [Data engineering patterns](lessons/08_data_engineering_patterns.md) | 2.5 h | streaks, sessions, SCD2, PIT joins, MERGE, incremental |
+| 9 | [Performance and dialects](lessons/09_performance_and_dialects.md) | 1.5 h | explain slow queries; DuckDB vs Databricks vs T-SQL |
 
-**Stretch (no tests, write them yourself):** median order value per store without `MEDIAN()`;
-top-3 products per category with ties; month-over-month growth with `LAG`; a date spine with
-`generate_series` + left join to show days with zero revenue.
+## Exercises (30, graded by tests)
 
-## 3. Extra practice
+Open the file, read the header (task, output columns, order), replace the placeholder query.
+
+| Level | Exercises | Lessons |
+|---|---|---|
+| **Easy** (10) | `e01_filter_sort` · `e02_missing_values` · `e03_price_bands` · `e04_count_variants` · `e05_countries_having` · `e06_revenue_by_category` · `e07_customers_without_orders` · `e08_top_customers` · `e09_emails_not_subscribed` · `e10_orders_by_month_status` | 1–4 |
+| **Medium** (10) | `m01_order_totals_no_fanout` · `m02_orders_above_customer_avg` · `m03_category_share` · `m04_top_products_per_category` · `m05_month_over_month` · `m06_clean_refunds` · `m07_days_between_orders` · `m08_email_domains` · `m09_daily_orders_spine` · `m10_pivot_store_status` | 2–7 |
+| **Hard** (10) | `h01_latest_record` · `h02_running_and_moving` · `h03_gaps_and_islands` · `h04_sessionize` · `h05_point_in_time_join` · `h06_reconcile` · `h07_scd2_from_snapshots` · `h08_session_funnel` · `h09_cohort_retention` · `h10_median_order_value` | 5–9 |
+
+Easy, medium and h07–h10 run on the course dataset and must match the reference output exactly.
+h01–h06 use small tables that their tests create, with tricky rows (ties, duplicates, NULLs, boundaries).
+
+Goal for the week: all easy and medium green, and at least 6 hard. Redo the hard ones a week later
+in a timed session (15 minutes each), the way an interview runs.
+
+## Extra practice
+
 - [DataLemur](https://datalemur.com/) and [LeetCode SQL 50](https://leetcode.com/studyplan/top-sql-50/):
-  do 2 problems a day for 3 weeks, timed (15 min each).
-- [DuckDB SQL docs: window functions](https://duckdb.org/docs/sql/functions/window_functions).
-- [Databricks SQL language reference](https://learn.microsoft.com/azure/databricks/sql/language-manual/).
+  2 problems a day during weeks 2–4, timed.
+- [DuckDB window functions](https://duckdb.org/docs/sql/functions/window_functions) ·
+  [Databricks SQL language reference](https://learn.microsoft.com/azure/databricks/sql/language-manual/) ·
+  [T-SQL surface area in Fabric Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area)
+- *Mining of Massive Datasets* ([mmds.org](http://www.mmds.org/)), chapter 2.3 (relational algebra on
+  MapReduce): read it after lesson 9 to see why joins and group-bys need shuffles.
 
-## 4. Certification mapping
-- **DP-750 / Databricks DE Associate:** transform with filtering, grouping, joins, union/intersect/except,
-  pivot/unpivot; dedup; load with merge/insert/append.
-- **DP-700:** transform data by using SQL; handle duplicate, missing and late-arriving data; T-SQL errors.
+## Certification mapping
 
-## 5. Self-check (answer out loud, 1 minute each)
-1. Why can `ROW_NUMBER()` dedup make a pipeline non-idempotent, and how do you fix it?
-2. `RANK` vs `DENSE_RANK` vs `ROW_NUMBER` with an example of ties.
-3. Why does `NOT IN` with a NULL return no rows?
-4. Explain the gaps-and-islands trick mathematically.
+- **Databricks DE Associate / DP-750:** filtering, grouping, joins, set operations, pivot, dedup,
+  window functions, `MERGE`/`INSERT`/append loads, SCD handling.
+- **DP-700 (Fabric):** transform data with SQL; handle duplicate, missing and late-arriving data;
+  Lakehouse SQL endpoint vs Warehouse; T-SQL `MERGE`.

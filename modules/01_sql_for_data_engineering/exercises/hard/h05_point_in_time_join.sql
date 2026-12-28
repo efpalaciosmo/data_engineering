@@ -1,4 +1,5 @@
--- Exercise 5: point-in-time (as-of) join against an SCD Type 2 dimension
+-- h05_point_in_time_join (hard) · point-in-time (as-of) join against an SCD Type 2 dimension
+-- Data: the test creates the tables below with its own rows (see tests/test_sql_patterns.py)
 -- Tables:
 --   dim_customer_scd2(customer_id INT, city TEXT, valid_from TIMESTAMP, valid_to TIMESTAMP)
 --     valid_to IS NULL means 'current'. Intervals are half-open: [valid_from, valid_to)

@@ -11,7 +11,6 @@ import os
 
 from pyspark.sql import SparkSession
 
-
 _KRISHIV_SERVER = None
 
 

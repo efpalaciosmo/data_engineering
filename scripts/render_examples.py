@@ -1,0 +1,141 @@
+"""Run the examples in the lesson pages and paste their real output under each one.
+
+Every lesson shows a query and the table it returns. Writing those tables by hand drifts out of
+date, so lessons mark runnable blocks and this script fills in the results:
+
+    ```sql run              -> executed in a fresh DuckDB loaded with the page's seed file
+    ```python run           -> executed with exec(); printed output is captured
+
+The result goes between ``<!-- result -->`` and ``<!-- /result -->`` right after the block.
+A page chooses its seed with a comment anywhere in the file:
+
+    <!-- seed: modules/01_sql_for_data_engineering/data/retail.sql -->
+
+A ```` ```sql setup ```` block (for example ``CREATE VIEW daily AS ...``) runs after the seed, before
+every SQL example on that page, so later examples can use what it creates. It shows no result.
+
+Python blocks on one page share a namespace, so a page can create ``spark`` once and reuse it.
+
+Usage:
+    python scripts/render_examples.py                 # re-render every lesson
+    python scripts/render_examples.py path/to/page.md # one page
+    python scripts/render_examples.py --check         # fail if any page is out of date (CI)
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import re
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BLOCK = re.compile(
+    r"(?P<fence>```(?P<lang>sql|python) run\n(?P<code>.*?)```\n)"
+    r"(?:\n?<!-- result -->\n.*?<!-- /result -->\n)?",
+    re.S,
+)
+SEED = re.compile(r"<!-- seed: (?P<path>\S+) -->")
+SETUP = re.compile(r"```sql setup\n(?P<code>.*?)```", re.S)
+MAX_ROWS = 20
+
+
+def fmt(v) -> str:
+    if v is None:
+        return "NULL"
+    if isinstance(v, Decimal):
+        return f"{v:.2f}"
+    if isinstance(v, float):
+        return f"{v:.4g}" if abs(v) < 1e-3 or abs(v) >= 1e6 else f"{round(v, 4)}"
+    return str(v).replace("|", "\\|").replace("\n", " ")
+
+
+def table(columns: list[str], rows: list[tuple]) -> str:
+    out = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
+    for r in rows[:MAX_ROWS]:
+        out.append("| " + " | ".join(fmt(v) for v in r) + " |")
+    if len(rows) > MAX_ROWS:
+        out.append(f"\n*... {len(rows) - MAX_ROWS} more rows ({len(rows)} total)*")
+    else:
+        out.append(f"\n*{len(rows)} row{'s' if len(rows) != 1 else ''}*")
+    return "\n".join(out)
+
+
+def run_sql(code: str, seed: str | None, setup: str = "") -> str:
+    import duckdb
+
+    con = duckdb.connect()
+    if seed:
+        con.execute((ROOT / seed).read_text())
+    if setup:
+        con.execute(setup)
+    try:
+        statements = [s for s in duckdb.extract_statements(code)]
+        cur = None
+        for st in statements:
+            cur = con.execute(st)
+        if cur is None or cur.description is None:
+            return "*(statement ran, no rows returned)*"
+        cols = [d[0] for d in cur.description]
+        return table(cols, cur.fetchall())
+    except duckdb.Error as e:  # lessons show errors on purpose sometimes
+        return f"```text\nError: {str(e).splitlines()[0]}\n```"
+
+
+def run_python(code: str, ns: dict) -> str:
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(code, "<lesson>", "exec"), ns)
+    except Exception as e:  # noqa: BLE001 - shown to the reader
+        buf.write(f"{type(e).__name__}: {e}\n")
+    text = buf.getvalue().rstrip() or "(no output)"
+    return f"```text\n{text}\n```"
+
+
+def render(path: Path) -> str:
+    text = path.read_text()
+    m = SEED.search(text)
+    seed = m.group("path") if m else None
+    setup = "\n".join(s.group("code") for s in SETUP.finditer(text))
+    ns: dict = {"__name__": "__lesson__"}
+
+    def repl(match: re.Match) -> str:
+        code = match.group("code")
+        result = run_sql(code, seed, setup) if match.group("lang") == "sql" else run_python(code, ns)
+        return f"{match.group('fence')}\n<!-- result -->\n{result}\n<!-- /result -->\n"
+
+    return BLOCK.sub(repl, text)
+
+
+def pages(args: list[str]) -> list[Path]:
+    if args:
+        return [Path(a).resolve() for a in args]
+    return sorted(p for p in ROOT.glob("modules/*/lessons/*.md"))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("paths", nargs="*")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    stale = []
+    for p in pages(a.paths):
+        new = render(p)
+        if new != p.read_text():
+            if a.check:
+                stale.append(p.relative_to(ROOT))
+            else:
+                p.write_text(new)
+                print(f"rendered {p.relative_to(ROOT)}")
+    if stale:
+        print("Out of date (run `make docs`):", *stale, sep="\n  ")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
