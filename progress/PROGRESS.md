@@ -2,6 +2,18 @@
 
 Update as you go: `[ ]` → `[x]`, and add the date and one line of notes.
 
+## 8-week plan (details in [docs/how-to-study.md](../docs/how-to-study.md#the-8-week-plan-about-15-to-20-h-a-week))
+| Week | Dates | Focus | Done |
+|---|---|---|---|
+| 1 | Jan 4 to 10 | SQL, Python, Free Edition account | [ ] |
+| 2 | Jan 11 to 17 | modeling, PySpark, Delta, project 1 | [ ] |
+| 3 | Jan 18 to 24 | ingestion, quality, Fabric trial, project 2 | [ ] |
+| 4 | Jan 25 to 31 | Fabric labs, project 5, DP-700 practice assessment | [ ] |
+| 5 | Feb 1 to 7 | DP-700 review and exam | [ ] |
+| 6 | Feb 8 to 14 | Databricks platform, streaming, orchestration, performance, project 3 | [ ] |
+| 7 | Feb 15 to 21 | bundles, governance, project 4, Databricks Associate exam | [ ] |
+| 8 | Feb 22 to 28 | DP-750 review and exam, AI on the lakehouse | [ ] |
+
 ## Modules
 | # | Module | Theory | Exercises | Notes |
 |---|---|---|---|---|

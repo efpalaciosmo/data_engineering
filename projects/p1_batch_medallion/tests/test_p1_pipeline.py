@@ -3,7 +3,7 @@ import pytest
 from projects.p1_batch_medallion.pipeline import bronze, gold, silver
 from projects.p1_batch_medallion.tests.conftest import make_trips, trip
 
-pytestmark = [pytest.mark.spark, pytest.mark.delta]
+pytestmark = [pytest.mark.spark, pytest.mark.delta, pytest.mark.jvm]
 
 
 def test_silver_rules_and_dedup(spark):

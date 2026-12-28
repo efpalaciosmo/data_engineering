@@ -1,4 +1,5 @@
--- Exercise 6: reconcile a source table with a target table
+-- h06_reconcile (hard) · reconcile a source table with a target table
+-- Data: the test creates the tables below with its own rows (see tests/test_sql_patterns.py)
 -- Tables: source(id INT, name TEXT, amount DOUBLE), target(id INT, name TEXT, amount DOUBLE)
 -- Classify differences by id:
 --   'missing_in_target'    id exists in source only

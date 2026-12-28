@@ -14,6 +14,7 @@ def write_jsonl(path, records):
 
 @pytest.mark.spark
 @pytest.mark.delta
+@pytest.mark.jvm
 def test_ingest_new_files_is_incremental(spark, tmp_path):
     from pyspark.sql.types import LongType, StringType, StructField, StructType
 
@@ -56,6 +57,7 @@ def test_extract_incremental():
 
 @pytest.mark.spark
 @pytest.mark.delta
+@pytest.mark.jvm
 def test_apply_cdc(spark, tmp_path):
     path = str(tmp_path / "silver_customers")
     spark.createDataFrame(

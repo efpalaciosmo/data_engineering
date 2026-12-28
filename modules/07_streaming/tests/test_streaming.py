@@ -4,7 +4,7 @@ import pytest
 
 from de_course.exercises import load
 
-pytestmark = [pytest.mark.spark, pytest.mark.delta]
+pytestmark = [pytest.mark.spark, pytest.mark.delta, pytest.mark.jvm]
 m = load("07_streaming", "streaming.py")
 
 

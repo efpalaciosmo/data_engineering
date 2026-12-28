@@ -1,4 +1,5 @@
--- Exercise 2: daily revenue, running total and 7-day moving average
+-- h02_running_and_moving (hard) · daily revenue, running total and 7-day moving average
+-- Data: the test creates the tables below with its own rows (see tests/test_sql_patterns.py)
 -- Table: orders(order_id INT, store_id INT, order_ts TIMESTAMP, amount DOUBLE)
 -- For each store and each calendar day WITH orders, return:
 --   revenue          = sum(amount) that day

@@ -12,6 +12,7 @@ LINES = ["The cat sat.", "the CAT, the hat!", "", "Hat-trick"]
 EXPECTED_WC = [("the", 3), ("cat", 2), ("hat", 2), ("sat", 1), ("trick", 1)]
 
 
+@pytest.mark.jvm
 def test_word_count_rdd(spark):
     assert m.word_count_rdd(spark, LINES) == EXPECTED_WC
 

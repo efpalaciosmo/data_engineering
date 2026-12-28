@@ -1,86 +1,73 @@
 # Module 04 · Spark and PySpark foundations
 
-> **Goal:** understand what Spark does with your code (so you can predict cost and debug it) and
-> become fluent in the DataFrame API. MMDS chapter 2 (MapReduce) gives you the computational model;
-> the Spark docs give you the API.
+> **Goal:** write the PySpark that data engineering jobs are made of, fluently and without guessing,
+> and understand what Spark does with it well enough to predict what is slow. MMDS chapter 2
+> (MapReduce) gives the model; the Spark docs give the API.
 
-**Time:** ~12 h · **Runs locally** (Java 17/21 + `pip install -e ".[dev]"`).
+**Time:** about 10 h (week 2 of the 8-week plan) · **Runs locally in seconds** with Krishiv
+(`make test-fast`), and on Databricks Free Edition for the real thing.
 
-## 1. Theory
+## Where to run PySpark
 
-### 1.1 MapReduce, the ancestor (MMDS ch. 2)
-A MapReduce job is three steps over key-value pairs:
-1. **Map**: each input element → zero or more `(k, v)` pairs (embarrassingly parallel).
-2. **Shuffle / group by key**: all pairs with the same `k` are sent to the same reducer. This is the
-   only step that moves data across the network.
-3. **Reduce**: combine the values of each key. If the reduce function is associative and commutative,
-   a **combiner** can pre-aggregate on the map side and shrink the shuffle.
+Your question was whether PySpark should run locally or on Databricks. Short answer: **learn and
+build on Databricks Free Edition, test locally.** Lesson 1, section 3.1 has the table. In practice:
 
-MMDS 2.5 models algorithms by **communication cost** (total size of data moved between tasks) rather
-than CPU, because in a cluster moving bytes dominates. Keep that lens: *in Spark, performance work is
-mostly about avoiding or shrinking shuffles.* Matrix-vector multiplication (MMDS 2.3.1) is exercise 7:
-map emits $(i, m_{ij} v_j)$, reduce sums by $i$, i.e. $x_i = \sum_j m_{ij} v_j$.
+- **Lessons and graded exercises:** locally. Every output in the lessons was produced by running the
+  code (on Krishiv, and checked to be identical on local Spark). `DE_ENGINE=krishiv` grades all easy
+  and medium exercises in about 2 seconds with no Java.
+- **Notebooks, pipelines, jobs, Unity Catalog, the exams:** Databricks Free Edition (module 10) and the
+  Fabric trial (module 11). Paste your solved exercise functions into a notebook there and run them on
+  `samples.*` data.
+- **Streaming, `DeltaTable`, RDDs:** local Spark (JVM) or Databricks; Krishiv is batch only.
 
-### 1.2 Spark architecture
-- **Driver**: runs your program, builds the plan, schedules tasks. **Executors**: JVM processes on
-  workers that run tasks and cache data. A **task** processes one **partition**.
-- **Lazy evaluation**: transformations (`select`, `filter`, `join`, `groupBy`) only build a logical
-  plan; **actions** (`count`, `collect`, `write`, `show`) trigger execution.
-- **Narrow** transformations (filter, select, map) need no data movement; **wide** ones
-  (groupBy, join, distinct, orderBy, repartition) need a **shuffle**, which splits the job into
-  **stages**. Job → stages (separated by shuffles) → tasks (one per partition).
-- **Catalyst** optimizer: analyzed plan → optimized logical plan (predicate pushdown, column pruning,
-  constant folding) → physical plan (join strategy) → code generation (**Tungsten**).
-  `df.explain("formatted")` shows it. **AQE** (adaptive query execution) re-optimizes at runtime
-  using real shuffle statistics (coalesces partitions, switches to broadcast joins, splits skewed partitions).
+## How to study this module
 
-### 1.3 APIs
-- **RDD**: low-level, functional, no optimizer. Know it for interviews and MMDS-style algorithms, but
-  **serverless compute and Databricks Free Edition use Spark Connect, which does not support RDDs**.
-- **DataFrame / Spark SQL**: same engine, same optimizer. Choose by readability; mixing is fine
-  (`df.createOrReplaceTempView`, `spark.sql`, `F.expr`).
-- **Schemas**: always declare schemas for production reads (inference scans data and guesses wrong).
-  Nested types: `struct`, `array`, `map`; access with `col("a.b")`, `explode`, `transform`, `filter`
-  (higher-order functions), `inline`.
-- **ANSI mode** is on by default in Spark 4 (and Databricks): `cast("long")` on `'x'` raises an error
-  instead of returning NULL. Use `try_cast` (or `try_to_timestamp`, `try_divide`) where bad input is
-  expected, and let real bugs fail loudly. Exercise 3 hits this.
-- **UDFs**: Python UDFs serialize rows to a Python worker (slow). Prefer built-in functions; if you
-  must, use **pandas UDFs** (Arrow, vectorized). In Spark 4 also Arrow-optimized Python UDFs.
+1. Read a lesson top to bottom and run its code (copy the blocks into a notebook or a Python shell
+   with `spark = de_course.spark.get_spark()`). Change something and predict the output first.
+2. Answer **Check yourself** without looking, then open the answers.
+3. Do the exercises the lesson's **Practice** section lists, easy first. Grade them:
+   ```bash
+   DE_ENGINE=krishiv pytest modules/04_pyspark_foundations -k easy     # fast, no JVM
+   pytest modules/04_pyspark_foundations                                # everything, local Spark
+   ```
+4. Keep [cheatsheet.md](cheatsheet.md) open, and close it for the last exercise of each level.
 
-### 1.4 Joins (deep dive in module 12)
-Broadcast hash join (small side copied to every executor, no shuffle of the big side) vs sort-merge
-join (both sides shuffled by key). In an outer join only the *non-preserved* side can be broadcast:
-in `customers LEFT JOIN orders`, Spark can broadcast `orders`, not `customers`. A common fix is
-**aggregate before join** (exercise 6).
+## Lessons
+| # | Lesson | You will be able to |
+|---|---|---|
+| 1 | [How Spark runs your code](lessons/01_how_spark_runs.md) | explain lazy evaluation, stages and shuffles; read a plan; MapReduce (MMDS 2) |
+| 2 | [DataFrame basics](lessons/02_dataframe_basics.md) | select, filter, NULLs, `when`, casting under ANSI, strings, dates |
+| 3 | [Aggregations and joins](lessons/03_aggregations_and_joins.md) | aggregate at the right grain, join types, fan-out, broadcast, pivot |
+| 4 | [Window functions](lessons/04_window_functions.md) | dedupe, top N, lag/lead, running and moving totals |
+| 5 | [Schemas, files, nested JSON, UDFs](lessons/05_nested_data_files_udfs.md) | explicit schemas, corrupt records, explode, higher-order functions, writing files, UDFs |
 
-### 1.5 Reading the Spark UI
-Run any exercise, open http://localhost:4040 while the session is alive: Jobs → Stages → task
-metrics (duration, shuffle read/write, spill). You'll use it heavily in module 12.
+## Exercises (24, easy to hard)
 
-## 2. Exercises (`exercises/transformations.py`)
-```bash
-pytest modules/04_pyspark_foundations -q
-```
-1. `word_count_rdd` – classic MapReduce with RDDs (flatMap → map → reduceByKey).
-2. `word_count_df` – same with DataFrames. Compare `explain()` of both.
-3. `clean_orders` – casting, trimming, null handling, dedup to the latest version.
-4. `top_n_per_group` – windows in the DataFrame API.
-5. `explode_order_items` – nested JSON (struct + array of struct) to a flat table.
-6. `customer_ltv` – left join + aggregation that keeps customers with no orders.
-7. `matrix_vector` – MMDS 2.3.1 as joins and aggregations.
+All easy and medium exercises take `t`, the course tables as DataFrames (the same data as module 01's
+SQL), so you can solve a question in SQL first and then in PySpark.
 
-**Stretch:** rewrite exercise 2 of module 01 (running and moving averages) in PySpark with
-`Window.partitionBy(...).orderBy(...).rangeBetween(...)` (hint: order by a day number, not a date).
+| Level | File | Exercises | Lessons |
+|---|---|---|---|
+| Easy (8) | [exercises/easy.py](exercises/easy.py) | `colombian_customers`, `recent_completed_orders`, `line_totals`, `email_status`, `price_bands`, `orders_per_status`, `revenue_by_category`, `clean_refunds` | 2, 3 |
+| Medium (9) | [exercises/medium.py](exercises/medium.py) | `order_totals`, `customers_without_orders`, `customer_summary`, `top_product_per_category`, `monthly_revenue_change`, `latest_city`, `running_revenue`, `status_by_month`, `payment_mismatches` | 3, 4 |
+| Hard (7) | [exercises/transformations.py](exercises/transformations.py) | `word_count_rdd` (JVM only), `word_count_df`, `clean_orders`, `top_n_per_group`, `explode_order_items`, `customer_ltv`, `matrix_vector` (MMDS 2.3.1) | 1 to 5 |
 
-## 3. Resources
-- MMDS ch. 2 (sections 2.1–2.3 and 2.5): http://www.mmds.org/
-- [PySpark API reference](https://spark.apache.org/docs/latest/api/python/reference/index.html) and the
+Tests: `tests/test_graded.py` compares your easy and medium results with the reference (columns,
+rows, order); `tests/test_transformations.py` grades the hard ones. Solutions are in
+`solutions/04_pyspark_foundations/`; read one only after a real attempt, then rewrite it from memory
+the next day.
+
+**Stretch:** solve SQL exercises `m05_month_over_month` and `h08_session_funnel` from module 01 in PySpark.
+
+## Resources
+- MMDS ch. 2 (sections 2.1 to 2.3 and 2.5): http://www.mmds.org/
+- [PySpark API reference](https://spark.apache.org/docs/latest/api/python/reference/index.html),
   [Spark SQL guide](https://spark.apache.org/docs/latest/sql-programming-guide.html)
-- *Learning Spark*, 2nd ed. (free PDF from Databricks), ch. 3–4 and 7; *Spark: The Definitive Guide* ch. 15–19.
-- Databricks Academy "Apache Spark Developer" learning path (free self-paced): https://www.databricks.com/learn/training/catalog
+- Microsoft Learn, DP-750 path: "Transform data with Apache Spark in Azure Databricks";
+  DP-700 path: "Use Apache Spark in Microsoft Fabric".
+- Databricks Academy "Data Engineering with Databricks" (free self-paced in the customer academy).
 
-## 4. Certification mapping
-Databricks Associate §3 (combine DataFrames, manipulate columns, dedupe/aggregate, basic tuning);
-Databricks Pro §3 (window functions, joins at scale); DP-750 "cleanse, transform and load";
-DP-700 "transform data by using PySpark".
+## Certification mapping
+Databricks Associate: DataFrame transformations, joins, aggregation, deduplication, nested data.
+Databricks Professional: windows, joins at scale, UDF trade-offs. DP-750: "cleanse, transform and
+load data". DP-700: "transform data by using PySpark and Spark SQL".
