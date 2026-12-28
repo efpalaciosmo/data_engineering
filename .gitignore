@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Spark / Delta local artifacts
+spark-warehouse/
+metastore_db/
+derby.log
+checkpoints/
+/data/raw/
+/data/lake/
+/data/downloads/
+*.crc
+
+# IaC
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.example.tfvars
+
+# Databricks bundles
+.databricks/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Secrets
+.env
+*.pem
