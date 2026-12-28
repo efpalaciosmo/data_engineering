@@ -29,6 +29,7 @@ import contextlib
 import io
 import re
 import sys
+import types
 from decimal import Decimal
 from pathlib import Path
 
@@ -101,7 +102,9 @@ def render(path: Path) -> str:
     m = SEED.search(text)
     seed = m.group("path") if m else None
     setup = "\n".join(s.group("code") for s in SETUP.finditer(text))
-    ns: dict = {"__name__": "__lesson__"}
+    lesson = types.ModuleType("__lesson__")  # a real module, so dataclasses and pickling work
+    sys.modules["__lesson__"] = lesson
+    ns: dict = lesson.__dict__
 
     def repl(match: re.Match) -> str:
         code = match.group("code")
