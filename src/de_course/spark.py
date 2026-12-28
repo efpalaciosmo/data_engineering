@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import glob
 import os
+import time
 
 from pyspark.sql import SparkSession
 
@@ -21,10 +22,17 @@ def _krishiv_session() -> SparkSession:
     Krishiv has no streaming, RDDs or ``DeltaTable`` Python API, so modules 05-07 use the JVM engine.
     """
     global _KRISHIV_SERVER
-    import krishiv  # optional: pip install -e ".[krishiv]"
+    import krishiv  # optional: uv sync --extra krishiv
 
+    # Timestamps are converted with the process time zone. Use UTC, like the JVM session below, so
+    # results do not depend on where you are (in America/Bogota the reference solutions failed).
+    os.environ["TZ"] = "UTC"
+    if hasattr(time, "tzset"):
+        time.tzset()
     if _KRISHIV_SERVER is None:
-        _KRISHIV_SERVER = krishiv.start_local()
+        # The default 1GB cap on a Python UDF worker is too small to even import pyarrow on some
+        # machines (MemoryError on Fedora), so raise it.
+        _KRISHIV_SERVER = krishiv.start_local({"krishiv.python.worker.memoryLimit": "4GB"})
     return SparkSession.builder.remote(_KRISHIV_SERVER.url).getOrCreate()
 
 

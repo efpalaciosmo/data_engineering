@@ -11,11 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install "ruff>=0.6"
-      - run: ruff check .
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --locked --only-group dev ruff check .
+      - name: Web site builds with no broken links
+        run: uv run --locked --only-group site python scripts/build_site.py
 
   test-solutions-spark:
     runs-on: ubuntu-latest
@@ -25,23 +24,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -e ".[dev]"
-      - run: pip list | grep -Ei "pyspark|delta"
-      - run: DE_TARGET=solutions pytest -q
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv pip list | grep -Ei "pyspark|delta"
+      - run: DE_TARGET=solutions uv run --locked pytest -q
+      - name: Delta and performance lessons still match their saved output
+        run: uv run --locked python scripts/render_examples.py --check --delta only
 
   test-solutions-krishiv:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -e ".[dev,krishiv]"
-      - run: DE_ENGINE=krishiv DE_TARGET=solutions pytest -q
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked --extra krishiv
+      - run: DE_ENGINE=krishiv DE_TARGET=solutions uv run --locked --extra krishiv pytest -q
       - name: Lesson examples still match their saved output
-        run: DE_ENGINE=krishiv python scripts/render_examples.py --check
+        run: DE_ENGINE=krishiv uv run --locked --extra krishiv python scripts/render_examples.py --check --delta skip
