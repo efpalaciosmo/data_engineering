@@ -4,7 +4,7 @@
 45 scored questions, 90 minutes, USD 200, online proctored. Recommended: ~6 months of hands-on Databricks.
 
 ## Databricks Intelligence Platform (6%)
-- [ ] Workspace, control vs compute plane, serverless, compute types, Unity Catalog basics — M10 §1
+- [ ] Workspace, control vs compute plane, serverless, compute types, Unity Catalog basics — M10 lessons 1 and 2
 ## Development and Ingestion (21%)
 - [ ] Notebooks, Databricks Connect, git folders — M10, M13
 - [ ] Auto Loader: sources, schema inference/evolution, `_rescued_data`, `availableNow` — M06, M10 lab 02

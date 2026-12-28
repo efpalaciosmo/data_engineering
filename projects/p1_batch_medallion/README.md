@@ -15,14 +15,14 @@ pipeline/
   bronze.py     raw Parquet -> Delta, adds ingestion metadata, idempotent per source file
   silver.py     typing, cleaning rules, quarantine, dedup, MERGE by trip hash
   gold.py       daily zone KPIs (overwrite only the affected dates with replaceWhere)
-  run.py        CLI entrypoint: python -m projects.p1_batch_medallion.pipeline.run --layer all
+  run.py        CLI entrypoint: uv run python -m projects.p1_batch_medallion.pipeline.run --layer all
 tests/          unit tests per layer on synthetic data + an end-to-end test
 ```
 Run it on real data:
 ```bash
-python scripts/download_nyc_taxi.py --months 2024-01
-python -m projects.p1_batch_medallion.pipeline.run --layer all
-pytest projects/p1_batch_medallion -q
+uv run python scripts/download_nyc_taxi.py --months 2024-01
+uv run python -m projects.p1_batch_medallion.pipeline.run --layer all
+uv run pytest projects/p1_batch_medallion -q
 ```
 
 ## Your milestones (this is the project)
@@ -39,7 +39,7 @@ pytest projects/p1_batch_medallion -q
 7. **Port it to Fabric:** notebook + pipeline in your trial workspace (module 11).
 
 ## Acceptance criteria
-- `pytest projects/p1_batch_medallion` green, including your new tests.
+- `uv run pytest projects/p1_batch_medallion` green, including your new tests.
 - Running the pipeline twice on the same input produces identical silver and gold (row counts and sums).
 - Silver has no duplicate `trip_id`; every quarantined row has a reason.
 - Gold reconciles with silver: sum of gold revenue per date = sum of silver `total_amount` per date.

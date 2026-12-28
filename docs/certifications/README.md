@@ -19,4 +19,4 @@ Notes
 - If DP-750 is still in beta when you are ready, beta exams are discounted but results come later.
 
 Suggested order and timing are in [../how-to-study.md](../how-to-study.md):
-DP-700 (end of week 5, about 7 Feb 2027) → Databricks Associate (end of week 7, about 21 Feb) → DP-750 (end of week 8, about 28 Feb) → Databricks Professional (after the 8 weeks). See the [8-week plan](../how-to-study.md#the-8-week-plan-about-15-to-20-h-a-week).
+DP-700 (end of week 5, about 7 Feb 2027) → Databricks Associate (end of week 7, about 21 Feb) → DP-750 (end of week 8, about 28 Feb) → Databricks Professional (after the 8 weeks). See the [8-week plan](../how-to-study.md#the-8-week-plan-about-20-h-a-week).

@@ -1,6 +1,6 @@
 # Project 3 · Streaming events: clickstream to real-time metrics
 
-**Level:** intermediate · **After modules:** 07, 09 · **Runs:** locally with Redpanda (`docker compose --profile stream up`), then Azure Event Hubs (Kafka endpoint) and Fabric Eventstream.
+**Level:** intermediate · **After modules:** 07, 09 · **Runs:** locally with Redpanda (`make up`, with podman), then Azure Event Hubs (Kafka endpoint) and Fabric Eventstream.
 
 ## Scenario
 A mobile app emits events (`view`, `add_to_cart`, `purchase`) with `event_id`, `user_id`, `session_id`,

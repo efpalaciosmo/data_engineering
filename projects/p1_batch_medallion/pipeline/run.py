@@ -1,4 +1,4 @@
-"""CLI: python -m projects.p1_batch_medallion.pipeline.run --layer all"""
+"""CLI: uv run python -m projects.p1_batch_medallion.pipeline.run --layer all"""
 
 from __future__ import annotations
 

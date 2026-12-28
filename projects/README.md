@@ -1,6 +1,6 @@
 # Projects
 
-Six projects, from a local batch pipeline to a production-style Azure platform. Each one is a
+Seven projects, from a local batch pipeline to a production-style Azure platform. Each one is a
 portfolio piece: keep it in this repo (or its own repo), with a README, an architecture diagram,
 tests, and a `NOTES.md` with your decisions, trade-offs, failures and numbers. That file is what you
 talk through in interviews.
@@ -13,6 +13,7 @@ talk through in interviews.
 | 4 | [Production lakehouse on Azure Databricks](p4_azure_databricks_lakehouse/) | advanced | Databricks (Free Edition or Azure) | 10, 12–14 |
 | 5 | [Microsoft Fabric end to end](p5_fabric_end_to_end/) | advanced | Fabric trial / work sandbox | 11, 13, 14 |
 | 6 | [Capstone: entity resolution at scale](p6_capstone_entity_resolution/) | advanced | Spark (local → Databricks) | 15, 12 |
+| 7 | [Data Factory on Azure, end to end](p7_data_factory_azure/) (three projects) | intermediate → advanced | your Azure subscription | 17 |
 
 **Rules for every project**
 - Idempotent reruns, tests in CI, no secrets in git, a cost note, and a "what I would do next" section.
