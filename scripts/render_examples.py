@@ -14,7 +14,9 @@ A page chooses its seed with a comment anywhere in the file:
 A ```` ```sql setup ```` block (for example ``CREATE VIEW daily AS ...``) runs after the seed, before
 every SQL example on that page, so later examples can use what it creates. It shows no result.
 
-Python blocks on one page share a namespace, so a page can create ``spark`` once and reuse it.
+Python blocks on one page share a namespace. A page with ``<!-- spark -->`` also gets ``spark``, a
+SparkSession: Krishiv (fast, no JVM) when it is installed, else local Spark. Set ``DE_ENGINE`` to choose.
+Lessons only show output that both engines print the same way (``show()``, ``collect()``, schemas).
 
 Usage:
     python scripts/render_examples.py                 # re-render every lesson
@@ -27,6 +29,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import os
 import re
 import sys
 import types
@@ -41,7 +44,26 @@ BLOCK = re.compile(
 )
 SEED = re.compile(r"<!-- seed: (?P<path>\S+) -->")
 SETUP = re.compile(r"```sql setup\n(?P<code>.*?)```", re.S)
+SPARK_PAGE = "<!-- spark -->"
 MAX_ROWS = 20
+_SPARK = None
+
+
+def spark_session():
+    """One session for every Spark page of the run (Krishiv when installed: no JVM, starts fast)."""
+    global _SPARK
+    if _SPARK is None:
+        if "DE_ENGINE" not in os.environ:
+            try:
+                import krishiv  # noqa: F401
+
+                os.environ["DE_ENGINE"] = "krishiv"
+            except ImportError:
+                pass
+        from de_course.spark import get_spark
+
+        _SPARK = get_spark("lessons", delta=False)
+    return _SPARK
 
 
 def fmt(v) -> str:
@@ -93,8 +115,8 @@ def run_python(code: str, ns: dict) -> str:
             exec(compile(code, "<lesson>", "exec"), ns)
     except Exception as e:  # noqa: BLE001 - shown to the reader
         buf.write(f"{type(e).__name__}: {e}\n")
-    text = buf.getvalue().rstrip() or "(no output)"
-    return f"```text\n{text}\n```"
+    text = buf.getvalue().rstrip()
+    return f"```text\n{text}\n```" if text else ""
 
 
 def render(path: Path) -> str:
@@ -105,10 +127,14 @@ def render(path: Path) -> str:
     lesson = types.ModuleType("__lesson__")  # a real module, so dataclasses and pickling work
     sys.modules["__lesson__"] = lesson
     ns: dict = lesson.__dict__
+    if SPARK_PAGE in text:
+        ns["spark"] = spark_session()
 
     def repl(match: re.Match) -> str:
         code = match.group("code")
         result = run_sql(code, seed, setup) if match.group("lang") == "sql" else run_python(code, ns)
+        if not result:  # setup code that prints nothing: no result box
+            return match.group("fence")
         return f"{match.group('fence')}\n<!-- result -->\n{result}\n<!-- /result -->\n"
 
     return BLOCK.sub(repl, text)
@@ -134,6 +160,10 @@ def main() -> int:
             else:
                 p.write_text(new)
                 print(f"rendered {p.relative_to(ROOT)}")
+    if _SPARK is not None:
+        from de_course.spark import stop_spark
+
+        stop_spark(_SPARK)
     if stale:
         print("Out of date (run `make docs`):", *stale, sep="\n  ")
         return 1
