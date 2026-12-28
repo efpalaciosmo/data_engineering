@@ -2,11 +2,12 @@
 PY ?= python
 M ?=
 
-.PHONY: help setup test test-solutions test-module lint fmt lab up down data p1
+.PHONY: help setup test test-fast test-solutions test-module lint fmt lab up down data p1
 
 help:
 	@echo "setup           create .venv and install the course package + dev tools"
 	@echo "test            grade YOUR exercises (expect failures until you solve them)"
+	@echo "test-fast       same, on the Krishiv engine (no JVM, seconds; skips streaming/Delta API tests)"
 	@echo "test-solutions  run the same tests against the reference solutions"
 	@echo "test-module M=04_pyspark_foundations   grade one module"
 	@echo "lint / fmt      ruff check / ruff format"
@@ -18,10 +19,13 @@ help:
 setup:
 	$(PY) -m venv .venv
 	.venv/bin/pip install -U pip
-	.venv/bin/pip install -e ".[dev]"
+	.venv/bin/pip install -e ".[dev,krishiv]"
 
 test:
 	pytest
+
+test-fast:
+	DE_ENGINE=krishiv pytest
 
 test-solutions:
 	DE_TARGET=solutions pytest

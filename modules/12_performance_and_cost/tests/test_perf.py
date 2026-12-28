@@ -8,6 +8,7 @@ pytestmark = pytest.mark.spark
 m = load("12_performance_and_cost", "perf.py")
 
 
+@pytest.mark.jvm
 def test_join_strategy(spark):
     from pyspark.sql import functions as F
 
@@ -40,6 +41,7 @@ def test_salted_join_equivalent(spark):
     assert got == expected
 
 
+@pytest.mark.jvm
 def test_write_with_target_files(spark, tmp_path):
     path = str(tmp_path / "out")
     m.write_with_target_files(spark.range(10_000).repartition(17), path, 3)

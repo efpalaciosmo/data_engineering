@@ -12,6 +12,37 @@ import os
 from pyspark.sql import SparkSession
 
 
+_KRISHIV_SERVER = None
+
+
+def _krishiv_session() -> SparkSession:
+    """Spark Connect client talking to Krishiv, a Rust engine running inside this Python process.
+
+    Same ``pyspark`` code, no JVM: batch DataFrames and SQL start in well under a second.
+    Krishiv has no streaming, RDDs or ``DeltaTable`` Python API, so modules 05-07 use the JVM engine.
+    """
+    global _KRISHIV_SERVER
+    import krishiv  # optional: pip install -e ".[krishiv]"
+
+    if _KRISHIV_SERVER is None:
+        _KRISHIV_SERVER = krishiv.start_local()
+    return SparkSession.builder.remote(_KRISHIV_SERVER.url).getOrCreate()
+
+
+def stop_spark(spark: SparkSession) -> None:
+    """Stop the session and, for Krishiv, the in-process server (client first, then server)."""
+    global _KRISHIV_SERVER
+    spark.stop()
+    if _KRISHIV_SERVER is not None:
+        _KRISHIV_SERVER.stop()
+        _KRISHIV_SERVER = None
+
+
+def engine() -> str:
+    """``spark`` (default, JVM, full feature set) or ``krishiv`` (fast, batch only). Set ``DE_ENGINE``."""
+    return os.environ.get("DE_ENGINE", "spark").lower()
+
+
 def get_spark(app_name: str = "de-course", delta: bool = True, shuffle_partitions: int = 4) -> SparkSession:
     """Return a local SparkSession.
 
@@ -20,6 +51,8 @@ def get_spark(app_name: str = "de-course", delta: bool = True, shuffle_partition
     - Delta jars are resolved from Maven by ``delta-spark``. If you are offline (or behind a
       proxy that blocks Maven), download the two jars once and point ``DELTA_JARS_DIR`` at them.
     """
+    if engine() == "krishiv":
+        return _krishiv_session()
     builder = (
         SparkSession.builder.master(os.environ.get("SPARK_MASTER", "local[2]"))
         .appName(app_name)
