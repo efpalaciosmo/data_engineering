@@ -64,3 +64,13 @@ def compact(spark: SparkSession, path: str) -> tuple[int, int]:
 def operations_history(spark: SparkSession, path: str) -> list[str]:
     """Return the ``operation`` of every commit, oldest first (e.g. ['WRITE', 'MERGE', ...])."""
     raise NotImplementedError
+
+
+def gold_from_changes(spark: SparkSession, gold_path: str, changes: DataFrame) -> None:
+    """Keep a gold total per city up to date from a change data feed (lesson 3).
+
+    Gold columns: city, total (double). ``changes`` has city, amount, _change_type
+    (insert, delete, update_preimage, update_postimage). Turn each change into a signed amount,
+    sum per city and MERGE: add to existing cities, insert new ones. Do not reread the source table.
+    """
+    raise NotImplementedError

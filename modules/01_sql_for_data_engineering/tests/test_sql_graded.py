@@ -4,8 +4,8 @@ Each exercise runs on the course dataset (data/retail.sql), and its result must 
 solution exactly: same column names, same rows, same order. Numbers are compared to 2 decimals.
 
     make test-sql                         # grade your answers
-    pytest modules/01_sql_for_data_engineering -k e03      # just one exercise
-    DE_TARGET=solutions pytest modules/01_sql_for_data_engineering   # see the reference pass
+    uv run pytest modules/01_sql_for_data_engineering -k e03      # just one exercise
+    DE_TARGET=solutions uv run pytest modules/01_sql_for_data_engineering   # see the reference pass
 """
 
 from datetime import date, datetime

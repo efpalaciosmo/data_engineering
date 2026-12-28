@@ -7,47 +7,12 @@
 
 **Time:** ~12 h · **Runs:** locally (validate/plan) + Free Edition or Azure for deploys.
 
-## 1. Theory
-
-### 1.1 What "production-ready" means for a data repo
-- Code (not clicks) defines pipelines, jobs, and infra. The UI is for exploring, not for prod changes.
-- Every change goes through a pull request with: lint, unit tests, bundle/IaC validation, and a
-  deployment to a dev or test environment.
-- Environments are isolated (separate workspaces/catalogs, or at least schemas), and prod is deployed
-  only by a **service principal** (or managed identity / workload identity federation), never a person.
-- Configuration differs per environment through variables, not code edits.
-- Secrets live in Key Vault / secret scopes / GitHub environments, never in the repo.
-
-### 1.2 Declarative Automation Bundles (Databricks)
-A bundle is a folder with `databricks.yml` describing resources (jobs, pipelines, dashboards, schemas,
-volumes, apps, ...) plus your source code, and **targets** (dev/test/prod) with per-target overrides.
-```
-databricks bundle validate -t dev
-databricks bundle deploy -t dev          # uploads code, creates/updates resources
-databricks bundle run -t dev orders_job  # runs a job or pipeline
-databricks bundle destroy -t dev
-```
-`mode: development` prefixes resource names with your user and pauses schedules; `mode: production`
-enforces stricter checks (e.g., run as a service principal). Bundles are DP-750's "configure and deploy
-Declarative Automation Bundles by using the Databricks CLI or REST APIs".
-
-### 1.3 Fabric lifecycle
-Option A: **git integration + deployment pipelines** (UI-driven promotion with deployment rules).
-Option B: **git as source of truth + `fabric-cicd`** (Python library) in GitHub Actions/Azure Pipelines
-to publish items to each workspace, with `parameter.yml` replacing values per environment.
-Option C: Fabric REST APIs / `fab` CLI for custom automation. Warehouse schema: SQL database projects.
-
-### 1.4 Infrastructure as code
-Terraform (`azurerm` + `databricks` providers) or Bicep for: resource group, ADLS Gen2 storage
-(`is_hns_enabled = true`), Key Vault, Databricks workspace (VNet injection, no public IP), Access
-Connector (managed identity) for Unity Catalog storage credentials, Event Hubs, budgets.
-Fabric capacities can be created with `azurerm_fabric_capacity` / Bicep `Microsoft.Fabric/capacities`;
-workspaces and items with the Fabric Terraform provider.
-State: remote backend (Azure Storage) with locking; `plan` in PRs, `apply` on merge.
-
-### 1.5 Testing strategy recap
-Unit tests (this repo's pytest suite) in CI on every PR; integration tests deploy the bundle to a
-test target and run the job on sample data; data tests (expectations) run in every environment.
+## 1. Lessons
+| Lesson | Topic | Time |
+|---|---|---|
+| [1 · Git, tests and CI](lessons/01_git_tests_and_ci.md) | pull requests, checks, federated identity, gates | 3 h |
+| [2 · Declarative Automation Bundles](lessons/02_declarative_automation_bundles.md) | resources, targets, modes, deploy | 3 h |
+| [3 · IaC and Fabric releases](lessons/03_iac_and_fabric.md) | Terraform, Bicep, state, deployment pipelines, `fabric-cicd` | 3 h |
 
 ## 2. What's in this module
 | Path | What | Your task |

@@ -1,7 +1,7 @@
 """Module 02 · easy exercises. Lessons: 01 (iterators, collections) and 03 (messy data).
 
 Replace each `raise NotImplementedError` with your code, then run:
-    pytest modules/02_python_for_data_engineering -k easy
+    uv run pytest modules/02_python_for_data_engineering -k easy
 """
 
 from __future__ import annotations

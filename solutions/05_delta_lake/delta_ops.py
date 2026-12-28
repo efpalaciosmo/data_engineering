@@ -97,3 +97,21 @@ def compact(spark: SparkSession, path: str) -> tuple[int, int]:
 def operations_history(spark: SparkSession, path: str) -> list[str]:
     hist = DeltaTable.forPath(spark, path).history().select("version", "operation").orderBy("version")
     return [r.operation for r in hist.collect()]
+
+
+def gold_from_changes(spark: SparkSession, gold_path: str, changes: DataFrame) -> None:
+    """Keep a gold total per city up to date from a change data feed (lesson 3).
+
+    Gold columns: city, total (double). ``changes`` has city, amount, _change_type
+    (insert, delete, update_preimage, update_postimage). Turn each change into a signed amount,
+    sum per city and MERGE: add to existing cities, insert new ones. Do not reread the source table.
+    """
+    sign = F.when(F.col("_change_type").isin("insert", "update_postimage"), 1).otherwise(-1)
+    deltas = changes.groupBy("city").agg(F.sum(sign * F.col("amount")).alias("total"))
+    (
+        DeltaTable.forPath(spark, gold_path).alias("t")
+        .merge(deltas.alias("s"), "t.city = s.city")
+        .whenMatchedUpdate(set={"total": "t.total + s.total"})
+        .whenNotMatchedInsertAll()
+        .execute()
+    )

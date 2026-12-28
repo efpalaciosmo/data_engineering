@@ -7,53 +7,15 @@
 
 **Time:** ~16 h · **Runs on:** Databricks Free Edition (setup in [docs/setup.md](../../docs/setup.md)).
 
-## 1. Theory
+## Lessons
+| # | Lesson | Time | You'll be able to |
+|---|---|---|---|
+| 1 | [Architecture and compute](lessons/01_workspace_and_compute.md) | 2 h | pick compute and control cost |
+| 2 | [Unity Catalog](lessons/02_unity_catalog.md) | 2.5 h | permissions, managed and external, masks, lineage |
+| 3 | [Ingestion and pipelines](lessons/03_ingestion_and_pipelines.md) | 3 h | Auto Loader, COPY INTO, declarative pipelines, AUTO CDC |
+| 4 | [Jobs, bundles and operations](lessons/04_jobs_bundles_and_operations.md) | 2.5 h | orchestrate, deploy, debug |
 
-### 1.1 Architecture
-- **Control plane** (Databricks-managed: UI, jobs scheduler, notebooks, Unity Catalog service) and
-  **compute plane** (where data is processed: *serverless* in Databricks' account, or *classic* VMs
-  in your Azure subscription/VNet).
-- **Account** → **metastore** (one per region) → **workspaces** attached to it.
-- **Unity Catalog namespace:** `catalog.schema.table|view|volume|function|model`. Securable objects
-  also include external locations, storage credentials, connections, and shares.
-- **Volumes** hold non-tabular files (`/Volumes/catalog/schema/volume/path`). Use them as landing
-  zones instead of DBFS (legacy).
-
-### 1.2 Compute choices (DP-750 asks this a lot)
-| Compute | Use for | Notes |
-|---|---|---|
-| Serverless notebooks/jobs | most new work | fast start, no tuning, Spark Connect (no RDD/`sparkContext`) |
-| Classic job compute | scheduled jobs that need custom libs, init scripts, specific VMs | cheaper DBU rate than all-purpose, ends with the job |
-| All-purpose (classic) | interactive dev shared by a team | most expensive; set auto-termination |
-| SQL warehouse (serverless/pro/classic) | BI, Databricks SQL, Genie, dbt | Photon, query history, intelligent workload management |
-| Lakeflow pipeline compute | declarative pipelines | serverless or classic, enhanced autoscaling |
-
-Access modes: **standard** (formerly shared; multi-user, fine-grained UC enforcement) and
-**dedicated** (formerly single user; one user or group, needed for some ML/RDD workloads). Cluster
-**policies** limit what users can create (cost and security).
-
-### 1.3 Lakeflow, the data engineering suite
-- **Lakeflow Connect:** managed ingestion connectors (Salesforce, SQL Server, SharePoint, ...) and
-  standard connectors (files, Kafka).
-- **Lakeflow Spark Declarative Pipelines** (formerly Delta Live Tables): you declare *streaming
-  tables* and *materialized views*; the engine works out dependencies, incremental refresh, retries,
-  expectations, and CDC (`AUTO CDC`). Python: `from pyspark import pipelines as dp`.
-- **Lakeflow Jobs:** orchestration (module 08).
-
-Streaming table vs materialized view: a **streaming table** processes each input row once
-(append-only sources, ingestion with Auto Loader, CDC targets); a **materialized view** is
-recomputed (incrementally when possible) to reflect its query (aggregations, joins, gold).
-
-### 1.4 Databricks SQL and AI/BI
-SQL warehouses, the SQL editor, dashboards, alerts, and **Genie** (natural-language questions over
-curated tables, tuned with instructions, example SQL and trusted assets). DP-750 includes configuring
-Genie instructions. Module 16 goes further into AI functions.
-
-### 1.5 Azure-specific pieces (not in Free Edition)
-Workspace deployment (VNet injection, private link, no public IP), Microsoft Entra ID SCIM provisioning,
-Azure Key Vault-backed secret scopes, managed identities via the Access Connector for Azure Databricks
-(storage credential for UC), ADLS Gen2 external locations, Azure Monitor diagnostic logs, ADF calling
-Databricks jobs. See module 14 and project 4.
+Code in these lessons runs on Databricks, not locally. Run it in the labs.
 
 ## 2. Labs (import the `labs/*.py` files into your workspace: Workspace → Import → File)
 | Lab | What you do |

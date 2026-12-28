@@ -1,7 +1,7 @@
 """Module 02 · medium exercises. Lessons 01 to 03.
 
 Replace each `raise NotImplementedError` with your code, then run:
-    pytest modules/02_python_for_data_engineering -k medium
+    uv run pytest modules/02_python_for_data_engineering -k medium
 """
 
 from __future__ import annotations

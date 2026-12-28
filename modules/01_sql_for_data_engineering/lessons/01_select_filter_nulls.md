@@ -343,5 +343,5 @@ Do these graded exercises now (instructions are inside each file):
 `exercises/easy/e01_filter_sort.sql`, `e02_missing_values.sql`, `e03_price_bands.sql`.
 
 ```bash
-pytest modules/01_sql_for_data_engineering -k "e01 or e02 or e03"
+uv run pytest modules/01_sql_for_data_engineering -k "e01 or e02 or e03"
 ```

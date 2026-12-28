@@ -6,32 +6,12 @@
 
 **Time:** ~8 h · **Runs locally.**
 
-## 1. Theory
-
-### 1.1 Dimensions of data quality
-Completeness (nulls, missing partitions), validity (types, ranges, formats, allowed values),
-uniqueness (keys), consistency (referential integrity, cross-table totals), timeliness/freshness,
-and accuracy (matches reality; usually checked by reconciliation with the source).
-
-### 1.2 Where checks go
-- **Unit tests** on transformation functions with tiny hand-written DataFrames (pytest + chispa).
-  This is what most teams lack and what interviewers love to hear about.
-- **Contracts at ingestion:** expected schema; reject or rescue (`_rescued_data`) what does not fit.
-- **Expectations at layer boundaries** (bronze → silver): row-level rules with an action:
-  *warn* (keep, record metric), *drop* (remove, record), *fail* (stop the update). In Lakeflow pipelines:
-  `@dp.expect`, `@dp.expect_or_drop`, `@dp.expect_or_fail`, `expect_all_*`; in SQL
-  `CONSTRAINT valid_id EXPECT (id IS NOT NULL) ON VIOLATION DROP ROW`.
-- **Quarantine pattern:** instead of dropping, route failing rows with the rule names to a quarantine
-  table so they can be fixed and replayed.
-- **Table-level checks:** row counts vs source, uniqueness, freshness, distribution drift.
-  Databricks **data quality monitoring** (formerly Lakehouse Monitoring) and anomaly detection,
-  Delta `CHECK` constraints, `NOT NULL`, and in Fabric: Data Activator alerts, Purview data quality.
-- **Observability:** pipeline event logs, system tables, Azure Monitor / Log Analytics, Fabric
-  Monitoring hub and workspace monitoring (Eventhouse-based logs).
-
-### 1.3 Testing pyramid for data
-Many unit tests (fast, local) → some integration tests (a full pipeline on sample data, like this
-repo's projects) → few end-to-end checks in a staging environment → data checks in production.
+## 1. Lessons
+| Lesson | Topic | Time |
+|---|---|---|
+| [1 · Testing data pipelines](lessons/01_testing_data_pipelines.md) | quality dimensions, checks in SQL, unit tests | 2 h |
+| [2 · Expectations and quarantine](lessons/02_expectations_and_quarantine.md) | contracts, constraints, write-audit-publish | 2.5 h |
+| [3 · Monitoring](lessons/03_monitoring.md) | reconciliation, freshness, anomalies, incidents | 2 h |
 
 ## 2. Exercises (`exercises/quality.py`)
 1. `check_expectations(df, rules)` – count violations per named SQL rule.

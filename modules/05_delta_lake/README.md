@@ -5,80 +5,31 @@
 > evolution and file maintenance. Delta is the single most tested topic across DP-700, DP-750 and
 > both Databricks exams.
 
-**Time:** ~12 h · **Runs locally** with `delta-spark`.
+**Time:** ~12 h (week 2 of the 8-week plan) · **Engine:** JVM Spark with `delta-spark` (Java 17 or 21).
+Use the course container, which has it all: `make box`.
 
-## 1. Theory
+## Lessons
+| # | Lesson | Time | You'll be able to |
+|---|---|---|---|
+| 1 | [The transaction log](lessons/01_transaction_log.md) | 2 h | explain ACID on files, history, time travel |
+| 2 | [Writes and MERGE](lessons/02_writes_and_merge.md) | 2.5 h | schema evolution, upserts, CDC, idempotent loads, constraints |
+| 3 | [SCD2 and the change data feed](lessons/03_scd2_and_change_data_feed.md) | 2.5 h | SCD type 2 in one MERGE, incremental processing |
+| 4 | [Performance and maintenance](lessons/04_performance_and_maintenance.md) | 2.5 h | OPTIMIZE, VACUUM, liquid clustering, deletion vectors |
 
-### 1.1 Why a table format?
-A data lake is just files (Parquet). Files alone give you no transactions: a failed job leaves half a
-dataset, two writers corrupt each other, readers see partial writes, and "update one row" means
-rewriting everything by hand. A **table format** (Delta Lake, Apache Iceberg, Apache Hudi) adds a
-**transaction log** on top of Parquet files.
+## Exercises (19 functions, graded by tests)
 
-### 1.2 How Delta works
-```
-my_table/
-  part-0000-....parquet          <- data files (immutable)
-  _delta_log/
-    00000000000000000000.json    <- commit 0: add file A, add file B, schema, protocol
-    00000000000000000001.json    <- commit 1: remove file A, add file C (an UPDATE)
-    00000000000000000010.checkpoint.parquet   <- periodic snapshot of the log
-```
-- The table state at version *n* = replay of actions in commits 0..n (from the latest checkpoint).
-- Files are never modified in place. UPDATE/DELETE/MERGE rewrite affected files (or, with
-  **deletion vectors**, just mark deleted rows) and commit `remove` + `add` actions atomically.
-- **ACID** through optimistic concurrency control: writers read version *n*, write new files, then try
-  to commit version *n+1*; if someone else committed first and the changes conflict, the commit fails
-  and is retried or raises a `ConcurrentModificationException`.
-- Readers get **snapshot isolation**: they read a consistent version, never a partial write.
-
-### 1.3 Features you must know cold
-| Feature | What | Gotcha |
+| Level | File | Functions |
 |---|---|---|
-| Schema enforcement | writes with mismatched schema fail | this is a feature: bad data stops at the door |
-| Schema evolution | `mergeSchema` / `ALTER TABLE ADD COLUMNS` / auto-merge in MERGE | evolve deliberately, not by accident |
-| Time travel | `VERSION AS OF n`, `TIMESTAMP AS OF t`, `RESTORE` | only as far back as files still exist (see VACUUM) |
-| MERGE | upsert/delete in one atomic statement | source must have ≤1 row per key or MERGE fails |
-| Change Data Feed | row-level inserts/updates/deletes between versions | enable *before* you need it (`delta.enableChangeDataFeed`) |
-| OPTIMIZE | compacts small files into ~1 GB files | small files are the #1 lakehouse performance killer |
-| Z-ORDER | co-locates data on columns for data skipping | legacy; prefer liquid clustering |
-| Liquid clustering | `CLUSTER BY (cols)` / `CLUSTER BY AUTO`, incremental, changeable keys | replaces partitioning + Z-order for most tables |
-| VACUUM | deletes unreferenced files older than retention (default 7 days) | breaks time travel beyond retention |
-| Deletion vectors | soft-delete rows without rewriting files | faster DML; OPTIMIZE/REORG purges later |
-| Predictive optimization | Databricks runs OPTIMIZE/VACUUM/ANALYZE for managed tables | Databricks UC managed tables only |
+| **Easy** | [`exercises/easy.py`](exercises/easy.py) | `write_table` · `latest_version` · `restore_version` · `delete_rows` · `raise_prices` |
+| **Medium** | [`exercises/medium.py`](exercises/medium.py) | `merge_latest` · `apply_cdc` · `replace_day` · `add_check` · `create_clustered` |
+| **Hard** | [`exercises/delta_ops.py`](exercises/delta_ops.py) | `upsert` · `scd2_merge` · `read_version` · `enable_cdf` · `changes_between` · `append_with_schema_evolution` · `compact` · `operations_history` · `gold_from_changes` |
 
-**Data skipping:** Delta stores min/max statistics per file for the first columns (32 by default).
-A filter like `WHERE order_date = '2024-01-01'` skips files whose range excludes it. Clustering makes
-the ranges tight so skipping actually works.
-
-### 1.4 Managed vs external tables
-In Unity Catalog a **managed** table's storage and lifecycle belong to UC (dropping deletes data after a
-retention window; eligible for predictive optimization). An **external** table points to a path you
-manage. Default to managed unless another engine must own the files. In Fabric, Lakehouse tables in
-`Tables/` are managed Delta tables in OneLake; `Files/` is unmanaged.
-
-### 1.5 Delta in Fabric and interop
-Fabric stores every Lakehouse/Warehouse table as Delta Parquet in OneLake, optionally with **V-Order**
-(a write-time sort/encoding that speeds up Power BI Direct Lake and the SQL endpoint). Iceberg interop:
-Delta UniForm / Iceberg reads in Databricks, and OneLake table format virtualization in Fabric.
-
-### 1.6 SCD Type 2 with MERGE (the classic interview question)
-MERGE can either update or insert a source row, not both. For a *changed* key you need to **close** the
-current row *and* **insert** the new version. The trick: build a staged source that contains each
-update **twice** for changed keys, once with `merge_key = key` (matches and closes the current row) and
-once with `merge_key = NULL` (never matches, so it is inserted as the new current row).
-
-## 2. Exercises (`exercises/delta_ops.py`)
 ```bash
-pytest modules/05_delta_lake -q
+make box                                               # enter the container, then:
+uv run pytest modules/05_delta_lake                    # everything
+uv run pytest modules/05_delta_lake -k scd2            # one exercise
+DE_TARGET=solutions uv run pytest modules/05_delta_lake   # the reference solutions
 ```
-1. `upsert` – create-or-merge by key.
-2. `scd2_merge` – SCD Type 2, idempotent on rerun.
-3. `read_version` – time travel.
-4. `enable_cdf` + `changes_between` – change data feed.
-5. `append_with_schema_evolution` – add a column safely.
-6. `compact` – OPTIMIZE and measure file counts.
-7. `operations_history` – read `DESCRIBE HISTORY`.
 
 After the tests pass, open a table folder and read the JSON files in `_delta_log/`. Being able to
 explain what you see there is a strong interview signal.

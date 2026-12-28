@@ -4,9 +4,9 @@ Each function runs on the course tables (the same data as module 01's retail.sql
 must match the reference solution: same column names, same rows, same order. Numbers are compared
 to 2 decimals. The hard exercises (transformations.py) have their own tests.
 
-    pytest modules/04_pyspark_foundations -k easy          # grade one level
-    pytest modules/04_pyspark_foundations -k clean_refunds # grade one exercise
-    DE_ENGINE=krishiv pytest modules/04_pyspark_foundations   # same tests in ~2 s, no JVM
+    uv run pytest modules/04_pyspark_foundations -k easy          # grade one level
+    uv run pytest modules/04_pyspark_foundations -k clean_refunds # grade one exercise
+    DE_ENGINE=krishiv uv run pytest modules/04_pyspark_foundations   # same tests in ~2 s, no JVM
 """
 
 import importlib.util

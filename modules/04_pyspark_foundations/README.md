@@ -27,8 +27,8 @@ build on Databricks Free Edition, test locally.** Lesson 1, section 3.1 has the 
 2. Answer **Check yourself** without looking, then open the answers.
 3. Do the exercises the lesson's **Practice** section lists, easy first. Grade them:
    ```bash
-   DE_ENGINE=krishiv pytest modules/04_pyspark_foundations -k easy     # fast, no JVM
-   pytest modules/04_pyspark_foundations                                # everything, local Spark
+   DE_ENGINE=krishiv uv run pytest modules/04_pyspark_foundations -k easy     # fast, no JVM
+   uv run pytest modules/04_pyspark_foundations                                # everything, local Spark
    ```
 4. Keep [cheatsheet.md](cheatsheet.md) open, and close it for the last exercise of each level.
 

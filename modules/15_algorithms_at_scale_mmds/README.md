@@ -8,7 +8,16 @@
 
 **Time:** ~14 h · **Runs locally** (pure Python + NumPy; project 6 scales it out with Spark).
 
-## 1. Theory and the chapter map
+## 1. Lessons
+| Lesson | Topic | Time |
+|---|---|---|
+| [1 · Shingles, Jaccard, MinHash](lessons/01_shingling_minhash.md) | the estimator, proof and variance | 3 h |
+| [2 · Locality-sensitive hashing](lessons/02_lsh.md) | banding, the S-curve, Spark `MinHashLSH` | 3 h |
+| [3 · PageRank](lessons/03_pagerank.md) | stationary distribution, dead ends, iteration on Spark | 3 h |
+
+Streams (MMDS ch. 4) are in [module 07 lesson 4](../07_streaming/lessons/04_stream_algorithms.md).
+
+### Chapter map
 | MMDS chapter | Where in this course |
 |---|---|
 | 2 MapReduce and the new software stack, communication cost | module 04 |
@@ -18,24 +27,6 @@
 | 6 Frequent itemsets (A-priori, PCY, SON) | optional reading; SON is a MapReduce pattern |
 | 7 Clustering (BFR, CURE) | optional; relates to ML feature pipelines |
 | 9 Recommendation systems, 11 dimensionality reduction | module 16 context (embeddings) |
-
-### 1.1 Shingling, Jaccard and MinHash
-Represent a document (or a customer record) as a set of *k*-shingles. Jaccard similarity
-J(A, B) = |A ∩ B| / |A ∪ B|. For a random permutation π, P[min π(A) = min π(B)] = J(A, B), so a
-signature of *n* min-hashes estimates J with variance J(1−J)/n. In practice use *n* hash functions
-h_i(x) = (a_i·x + b_i) mod p instead of permutations.
-
-### 1.2 Locality-sensitive hashing (banding)
-Split the *n*-row signature into *b* bands of *r* rows. Two items become a **candidate pair** if
-they agree on all rows of at least one band. P(candidate | similarity s) = 1 − (1 − s^r)^b, an
-S-curve with threshold ≈ (1/b)^(1/r). Pick b, r to trade false positives (extra comparisons) against
-false negatives (missed matches). This is how you avoid O(N²) comparisons in entity resolution.
-
-### 1.3 PageRank
-With column-stochastic transition matrix M, r = β·M·r + (1−β)·e/N (taxation, β≈0.85) handles spider
-traps; dead ends (columns of zeros) leak mass, so redistribute it (or remove dead ends recursively).
-Power iteration converges geometrically at rate β. In Spark it is an iterative join of the rank
-vector with the edge list: a good example of why caching and partitioning matter (module 12).
 
 ## 2. Exercises (`exercises/similarity.py`, `exercises/pagerank.py`)
 1. `shingles(text, k)`, `jaccard(a, b)`
