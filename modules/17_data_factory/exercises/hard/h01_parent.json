@@ -1,0 +1,15 @@
+{
+  "name": "h01_parent",
+  "properties": {
+    "description": "Load every enabled table of ctl_tables by calling the pipeline h01_child once per table (ExecutePipeline inside a ForEach), and collect the loaded table names, in order of table_name, in the array variable 'loaded'. Think about what a parallel ForEach may not do.",
+    "annotations": [
+      "lesson 4"
+    ],
+    "variables": {
+      "loaded": {
+        "type": "Array"
+      }
+    },
+    "activities": []
+  }
+}

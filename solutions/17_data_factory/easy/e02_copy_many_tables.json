@@ -1,0 +1,74 @@
+{
+  "name": "e02_copy_many_tables",
+  "properties": {
+    "description": "Copy every table named in the array parameter 'tables' into a table called stg_<name>, using ONE Copy activity inside a ForEach. The pipeline must be safe to run again.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "parameters": {
+      "tables": {
+        "type": "Array",
+        "defaultValue": [
+          "customers",
+          "products",
+          "stores"
+        ]
+      }
+    },
+    "activities": [
+      {
+        "name": "EachTable",
+        "type": "ForEach",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.tables",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "name": "CopyTable",
+              "type": "Copy",
+              "dependsOn": [],
+              "typeProperties": {
+                "source": {
+                  "type": "AzureSqlSource",
+                  "sqlReaderQuery": {
+                    "value": "SELECT * FROM @{item()}",
+                    "type": "Expression"
+                  }
+                },
+                "sink": {
+                  "type": "AzureSqlSink",
+                  "tableOption": "autoCreate",
+                  "preCopyScript": {
+                    "value": "DROP TABLE IF EXISTS stg_@{item()}",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_source",
+                  "type": "DatasetReference"
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_sink",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "table": {
+                      "value": "@concat('stg_', item())",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

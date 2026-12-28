@@ -1,0 +1,16 @@
+{
+  "name": "e01_copy_new_orders",
+  "properties": {
+    "description": "Copy the orders placed on or after the pipeline parameter 'since' from orders into the table stg_orders, which does not exist yet (sink.tableOption autoCreate). Running the pipeline twice must not duplicate rows (sink.preCopyScript).",
+    "annotations": [
+      "lesson 1"
+    ],
+    "parameters": {
+      "since": {
+        "type": "String",
+        "defaultValue": "2024-05-01"
+      }
+    },
+    "activities": []
+  }
+}

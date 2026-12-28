@@ -1,0 +1,20 @@
+{
+  "name": "e02_copy_many_tables",
+  "properties": {
+    "description": "Copy every table named in the array parameter 'tables' into a table called stg_<name>, using ONE Copy activity inside a ForEach. The pipeline must be safe to run again.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "parameters": {
+      "tables": {
+        "type": "Array",
+        "defaultValue": [
+          "customers",
+          "products",
+          "stores"
+        ]
+      }
+    },
+    "activities": []
+  }
+}

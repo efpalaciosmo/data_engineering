@@ -1,0 +1,18 @@
+{
+  "name": "h02_backfill_window",
+  "properties": {
+    "description": "A tumbling window load: copy the orders with order_ts >= windowStart and < windowEnd into the existing table dw_orders_history. Any window may be run again, in any order, without duplicating or losing rows.",
+    "annotations": [
+      "lesson 3"
+    ],
+    "parameters": {
+      "windowStart": {
+        "type": "String"
+      },
+      "windowEnd": {
+        "type": "String"
+      }
+    },
+    "activities": []
+  }
+}

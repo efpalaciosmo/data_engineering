@@ -1,0 +1,90 @@
+{
+  "name": "pl_incremental_parent",
+  "properties": {
+    "description": "Read the control table and run one child per enabled source.",
+    "activities": [
+      {
+        "name": "Sources",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT source_id, schema_name, table_name, key_columns, watermark_column, CONVERT(varchar(33), watermark_value, 126) AS old_watermark FROM etl.sources WHERE enabled = 1"
+          },
+          "dataset": {
+            "referenceName": "ds_sql_query",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      },
+      {
+        "name": "ForEachSource",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Sources",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Sources').output.value",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "LoadTable",
+              "type": "ExecutePipeline",
+              "dependsOn": [],
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "pl_incremental_table",
+                  "type": "PipelineReference"
+                },
+                "waitOnCompletion": true,
+                "parameters": {
+                  "source_id": {
+                    "value": "@item().source_id",
+                    "type": "Expression"
+                  },
+                  "schema": {
+                    "value": "@item().schema_name",
+                    "type": "Expression"
+                  },
+                  "table": {
+                    "value": "@item().table_name",
+                    "type": "Expression"
+                  },
+                  "key_columns": {
+                    "value": "@item().key_columns",
+                    "type": "Expression"
+                  },
+                  "watermark_column": {
+                    "value": "@item().watermark_column",
+                    "type": "Expression"
+                  },
+                  "old_watermark": {
+                    "value": "@item().old_watermark",
+                    "type": "Expression"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "concurrency": 1
+  }
+}

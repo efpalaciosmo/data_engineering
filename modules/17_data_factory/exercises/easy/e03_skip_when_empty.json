@@ -1,0 +1,16 @@
+{
+  "name": "e03_skip_when_empty",
+  "properties": {
+    "description": "Count the orders placed on or after the parameter 'since'. If there are any, copy them into stg_orders (autoCreate). If there are none, do not copy: call the stored procedure usp_log with pipeline_name, activity_name and message, where the message is: no new orders since <since>.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "parameters": {
+      "since": {
+        "type": "String",
+        "defaultValue": "2024-05-01"
+      }
+    },
+    "activities": []
+  }
+}

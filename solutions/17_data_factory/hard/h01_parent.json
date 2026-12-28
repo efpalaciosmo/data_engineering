@@ -1,0 +1,90 @@
+{
+  "name": "h01_parent",
+  "properties": {
+    "description": "Load every enabled table of ctl_tables by calling the pipeline h01_child once per table (ExecutePipeline inside a ForEach), and collect the loaded table names, in order of table_name, in the array variable 'loaded'. Think about what a parallel ForEach may not do.",
+    "annotations": [
+      "lesson 4"
+    ],
+    "variables": {
+      "loaded": {
+        "type": "Array"
+      }
+    },
+    "activities": [
+      {
+        "name": "Tables",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT table_name FROM ctl_tables WHERE enabled ORDER BY table_name"
+          },
+          "dataset": {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "EachTable",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Tables",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Tables').output.value",
+            "type": "Expression"
+          },
+          "isSequential": true,
+          "activities": [
+            {
+              "name": "RunChild",
+              "type": "ExecutePipeline",
+              "dependsOn": [],
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "h01_child",
+                  "type": "PipelineReference"
+                },
+                "parameters": {
+                  "table": {
+                    "value": "@item().table_name",
+                    "type": "Expression"
+                  }
+                },
+                "waitOnCompletion": true
+              }
+            },
+            {
+              "name": "Remember",
+              "type": "AppendVariable",
+              "dependsOn": [
+                {
+                  "activity": "RunChild",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "variableName": "loaded",
+                "value": {
+                  "value": "@item().table_name",
+                  "type": "Expression"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

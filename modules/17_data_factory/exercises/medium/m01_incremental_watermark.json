@@ -1,0 +1,10 @@
+{
+  "name": "m01_incremental_watermark",
+  "properties": {
+    "description": "Incremental load of orders into dw_orders (autoCreate) with a high watermark. Look up the old watermark of 'orders' in ctl_watermark, look up the new one (max order_ts of the source), copy the rows with order_ts > old and <= new, then save the new watermark with usp_set_watermark(table_name, watermark).",
+    "annotations": [
+      "lesson 3"
+    ],
+    "activities": []
+  }
+}
