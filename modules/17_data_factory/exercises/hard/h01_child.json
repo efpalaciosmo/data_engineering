@@ -1,0 +1,15 @@
+{
+  "name": "h01_child",
+  "properties": {
+    "description": "Child pipeline of h01_parent: copy the table named by the parameter 'table' into dw_<table> (autoCreate, safe to rerun).",
+    "annotations": [
+      "lesson 4"
+    ],
+    "parameters": {
+      "table": {
+        "type": "String"
+      }
+    },
+    "activities": []
+  }
+}

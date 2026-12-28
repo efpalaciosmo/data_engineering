@@ -18,9 +18,9 @@
    20 minutes stuck.
 
 ```bash
-pytest modules/02_python_for_data_engineering -q              # everything
-pytest modules/02_python_for_data_engineering -k easy -q      # one level
-pytest modules/02_python_for_data_engineering -k merge_upsert # one exercise
+uv run pytest modules/02_python_for_data_engineering -q              # everything
+uv run pytest modules/02_python_for_data_engineering -k easy -q      # one level
+uv run pytest modules/02_python_for_data_engineering -k merge_upsert # one exercise
 ```
 
 ## Lessons

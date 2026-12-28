@@ -2,7 +2,7 @@
 
 The other hard exercises are in pipeline_utils.py (retry, parse_jsonl, flatten, validate,
 IncrementalFileState, chunked). Run:
-    pytest modules/02_python_for_data_engineering -k "hard or pipeline"
+    uv run pytest modules/02_python_for_data_engineering -k "hard or pipeline"
 """
 
 from __future__ import annotations

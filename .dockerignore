@@ -1,0 +1,6 @@
+# Keep the build context small: the image only needs the project files and src/.
+.git
+.venv
+build
+data
+**/__pycache__

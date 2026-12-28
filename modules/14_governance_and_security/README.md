@@ -6,54 +6,16 @@
 
 **Time:** ~10 h · **Runs on:** Free Edition / Fabric trial (SQL exercises), Azure notes.
 
-## 1. Theory
+## 1. Lessons
+| Lesson | Topic | Time |
+|---|---|---|
+| [1 · Identities and privileges](lessons/01_identity_and_privileges.md) | Unity Catalog grants, layers, storage access | 2 h |
+| [2 · Fine-grained access](lessons/02_fine_grained_access.md) | row filters, column masks, ABAC | 2 h |
+| [3 · Personal data](lessons/03_personal_data.md) | pseudonymisation, k-anonymity, erasure | 3 h |
+| [4 · Secrets, network, audit](lessons/04_secrets_network_audit.md) | Key Vault, private access, system tables, lineage | 2 h |
 
-### 1.1 Identity
-- **Microsoft Entra ID** users and groups → synced to Databricks with SCIM / automatic identity
-  management; Fabric uses Entra natively.
-- **Service principals** for automation (CI/CD, jobs in prod). **Managed identities** for Azure
-  resources (Access Connector for Databricks → storage; Fabric workspace identity → trusted access).
-  Prefer **workload identity federation** (OIDC) over secrets for GitHub Actions.
-- Grant to **groups**, not individuals. Separate admin, engineer, analyst and service roles.
-
-### 1.2 Unity Catalog permissions
-Privileges are hierarchical and inherited: `USE CATALOG` → `USE SCHEMA` → `SELECT/MODIFY` on tables.
-Ownership, `MANAGE`, `BROWSE`, `EXTERNAL USE SCHEMA`; storage credentials and external locations
-for paths; `CREATE`, `EXECUTE` on functions; volumes `READ/WRITE VOLUME`.
-```sql
-GRANT USE CATALOG ON CATALOG prod TO `data_analysts`;
-GRANT USE SCHEMA, SELECT ON SCHEMA prod.gold TO `data_analysts`;
-SHOW GRANTS ON SCHEMA prod.gold;
-```
-**Workspace bindings** restrict which workspaces can see a catalog (e.g., prod catalog only in prod workspace).
-
-### 1.3 Fine-grained access
-- **Row filters and column masks:** SQL UDFs attached to a table:
-  `ALTER TABLE t SET ROW FILTER f ON (region)`, `ALTER TABLE t ALTER COLUMN email SET MASK mask_email`.
-- **ABAC (attribute-based access control):** governed **tags** on columns/tables (e.g. `pii=email`)
-  plus **policies** at catalog/schema level that apply filters and masks to everything tagged, so new
-  tables are protected automatically. Scales better than per-table filters.
-- **Dynamic views** (legacy pattern): `CASE WHEN is_account_group_member('pii_readers') THEN email ELSE '***' END`.
-- Fabric: OneLake security roles (folders/tables, RLS/CLS), Warehouse RLS/CLS/OLS/DDM (module 11).
-
-### 1.4 Secrets and network
-- Databricks **secret scopes** (Key Vault-backed on Azure): `dbutils.secrets.get(scope, key)`; values
-  are redacted in notebook output. Unity Catalog **connections** for external databases.
-- Network: VNet injection, no public IP (secure cluster connectivity), Private Link for front-end and
-  back-end, storage firewall + private endpoints, Fabric managed private endpoints and private links,
-  trusted workspace access, outbound access protection.
-
-### 1.5 Privacy and compliance
-Classify data (PII, sensitive), minimize what you keep, pseudonymize (salted hash / tokenization) in
-silver, restrict raw PII to few people, and design **erasure** (GDPR/Habeas Data in Colombia, Ley 1581
-de 2012): delete rows by key across layers, then `VACUUM` so old files with the data are removed;
-remember time travel and backups. Sensitivity labels in Fabric/Purview travel with the data into Power BI and exports.
-
-### 1.6 Lineage, audit, discovery
-UC captures table and column **lineage** automatically (Catalog Explorer, `system.access.table_lineage`);
-**audit logs** (`system.access.audit`, Azure diagnostic logs); data discovery with tags, comments,
-certifications; **Delta Sharing** to share live tables with other organizations (open protocol) or
-other Databricks workspaces, and Fabric external data sharing.
+**Graded exercises:** [`exercises/pii.py`](exercises/pii.py): masking, keyed tokens, k-anonymity,
+erasure (`uv run pytest modules/14_governance_and_security`).
 
 ## 2. Exercises (`exercises.sql`, run on Databricks; solutions in `solutions/14_governance_and_security`)
 1. Groups and grants for a 3-layer catalog: engineers write bronze/silver, analysts read gold only.

@@ -46,7 +46,7 @@ def test_scd2_merge_and_idempotency(spark, tmp_path):
     assert [tuple(r) for r in got2] == expected
 
 
-def test_time_travel_and_cdf(spark, tmp_path):
+def test_read_version_enable_cdf_changes_between(spark, tmp_path):
     path = str(tmp_path / "t")
     spark.createDataFrame([(1, "a"), (2, "b")], "id long, name string").write.format("delta").save(path)  # v0
     m.enable_cdf(spark, path)  # v1
@@ -58,7 +58,7 @@ def test_time_travel_and_cdf(spark, tmp_path):
     ]
 
 
-def test_schema_evolution(spark, tmp_path):
+def test_append_with_schema_evolution(spark, tmp_path):
     path = str(tmp_path / "events")
     spark.createDataFrame([(1, "click")], "id long, kind string").write.format("delta").save(path)
     m.append_with_schema_evolution(
@@ -69,7 +69,7 @@ def test_schema_evolution(spark, tmp_path):
     ]
 
 
-def test_compact_and_history(spark, tmp_path):
+def test_compact_and_operations_history(spark, tmp_path):
     path = str(tmp_path / "small_files")
     for i in range(5):
         spark.createDataFrame([(i,)], "id long").write.format("delta").mode("append").save(path)

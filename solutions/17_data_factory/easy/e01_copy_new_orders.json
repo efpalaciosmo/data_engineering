@@ -1,0 +1,51 @@
+{
+  "name": "e01_copy_new_orders",
+  "properties": {
+    "description": "Copy the orders placed on or after the pipeline parameter 'since' from orders into the table stg_orders, which does not exist yet (sink.tableOption autoCreate). Running the pipeline twice must not duplicate rows (sink.preCopyScript).",
+    "annotations": [
+      "lesson 1"
+    ],
+    "parameters": {
+      "since": {
+        "type": "String",
+        "defaultValue": "2024-05-01"
+      }
+    },
+    "activities": [
+      {
+        "name": "CopyOrders",
+        "type": "Copy",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "SELECT * FROM orders WHERE order_ts >= '@{pipeline().parameters.since}'",
+              "type": "Expression"
+            }
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "tableOption": "autoCreate",
+            "preCopyScript": "DROP TABLE IF EXISTS stg_orders"
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sink",
+            "type": "DatasetReference",
+            "parameters": {
+              "table": "stg_orders"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

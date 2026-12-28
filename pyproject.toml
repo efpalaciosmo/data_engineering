@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "de-course"
 version = "0.1.0"
 description = "Hands-on data engineering course: SQL, Python, PySpark, Delta, Databricks and Microsoft Fabric"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
   # Pinned together: each Delta release is built for one Spark minor version.
   # Delta 4.1 with PySpark 4.1 broke CI (NoClassDefFoundError IgnoreCachedData), so stay on 4.0.x.
@@ -19,9 +19,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "chispa>=0.10", "ruff>=0.6", "jupyterlab>=4"]
 # Krishiv: Rust engine behind the Spark Connect protocol. Fast local batch work, no JVM (alpha).
 krishiv = ["krishiv>=0.3,<0.4", "grpcio>=1.67", "grpcio-status>=1.67", "googleapis-common-protos>=1.65", "zstandard>=0.23"]
+
+[dependency-groups]
+dev = ["pytest>=8", "chispa>=0.10", "ruff>=0.6", "jupyterlab>=4", "duckdb-cli>=1.1"]
+# Clients for the projects: Postgres (project 2) and Kafka (project 3).
+projects = ["psycopg[binary]>=3.2", "confluent-kafka>=2.5"]
+# The course web site (scripts/build_site.py).
+site = ["markdown-it-py>=3", "mdit-py-plugins>=0.4", "linkify-it-py>=2", "pygments>=2.17"]
+
+[tool.uv]
+default-groups = ["dev", "site", "projects"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

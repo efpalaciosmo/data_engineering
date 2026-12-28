@@ -1,6 +1,6 @@
 """Download NYC TLC trip data (public, free) into data/raw/nyc_taxi/.
 
-    python scripts/download_nyc_taxi.py --months 2024-01 2024-02
+    uv run python scripts/download_nyc_taxi.py --months 2024-01 2024-02
 """
 
 from __future__ import annotations

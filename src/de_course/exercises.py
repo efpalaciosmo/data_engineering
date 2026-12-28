@@ -5,8 +5,8 @@ Tests call ``load("04_pyspark_foundations", "transformations.py")``.
 - By default this loads ``modules/<module>/exercises/<file>`` -> **your** code.
 - With ``DE_TARGET=solutions`` it loads ``solutions/<module>/<file>`` -> the reference solution.
 
-So ``pytest modules/04_pyspark_foundations`` grades your attempt, and
-``DE_TARGET=solutions pytest modules/04_pyspark_foundations`` shows what passing looks like.
+So ``uv run pytest modules/04_pyspark_foundations`` grades your attempt, and
+``DE_TARGET=solutions uv run pytest modules/04_pyspark_foundations`` shows what passing looks like.
 """
 
 from __future__ import annotations

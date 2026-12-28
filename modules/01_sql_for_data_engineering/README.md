@@ -13,7 +13,7 @@ lesson 9 lists them, and T-SQL for Fabric too.
 1. Read a lesson **with the examples open in DuckDB**. Every example shows the real output it
    produces, so you can check your understanding before running it. Then change something and rerun.
 2. Answer the "Check yourself" questions without looking. Open the answers only after.
-3. Do the lesson's exercises **without AI**. Run `make test-sql` (or `pytest modules/01_sql_for_data_engineering -k e03`
+3. Do the lesson's exercises **without AI**. Run `make test-sql` (or `uv run pytest modules/01_sql_for_data_engineering -k e03`
    for one exercise). Each failing test tells you which row or column differs.
 4. Stuck for 20 minutes? Reread the lesson section, then look at the solution in `solutions/`,
    close it, and write it again from memory the next day.

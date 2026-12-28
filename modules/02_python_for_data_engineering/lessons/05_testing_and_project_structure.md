@@ -141,7 +141,7 @@ my_pipeline/
     test_transform.py
 ```
 
-The `src/` layout forces you to install the package (`pip install -e .`), so tests import the same
+The `src/` layout forces you to install the package (`uv sync` installs it in editable mode), so tests import the same
 code that production runs. This repository uses the same layout (`src/de_course`).
 
 ### 3.6 Configuration and secrets

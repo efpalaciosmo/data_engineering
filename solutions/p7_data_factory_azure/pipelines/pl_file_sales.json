@@ -1,0 +1,352 @@
+{
+  "name": "pl_file_sales",
+  "properties": {
+    "description": "Validate a landed CSV, load it once, then archive it; reject files with the wrong shape.",
+    "activities": [
+      {
+        "name": "Metadata",
+        "type": "GetMetadata",
+        "dependsOn": [],
+        "typeProperties": {
+          "dataset": {
+            "referenceName": "ds_landing_csv",
+            "type": "DatasetReference",
+            "parameters": {
+              "folder": "sales",
+              "file": {
+                "value": "@pipeline().parameters.file",
+                "type": "Expression"
+              }
+            }
+          },
+          "fieldList": [
+            "columnCount",
+            "size"
+          ],
+          "storeSettings": {
+            "type": "AzureBlobFSReadSettings"
+          },
+          "formatSettings": {
+            "type": "DelimitedTextReadSettings"
+          }
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      },
+      {
+        "name": "CheckShape",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "Metadata",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(activity('Metadata').output.columnCount, 5)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "LoadStaging",
+              "type": "Copy",
+              "dependsOn": [],
+              "typeProperties": {
+                "source": {
+                  "type": "DelimitedTextSource",
+                  "storeSettings": {
+                    "type": "AzureBlobFSReadSettings"
+                  },
+                  "formatSettings": {
+                    "type": "DelimitedTextReadSettings"
+                  },
+                  "additionalColumns": [
+                    {
+                      "name": "file_name",
+                      "value": {
+                        "value": "@pipeline().parameters.file",
+                        "type": "Expression"
+                      }
+                    }
+                  ]
+                },
+                "sink": {
+                  "type": "AzureSqlSink",
+                  "writeBehavior": "insert",
+                  "preCopyScript": {
+                    "value": "@concat('DELETE FROM stg.sales WHERE file_name = ''', pipeline().parameters.file, '''')",
+                    "type": "Expression"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_landing_csv",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "sales",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_sql_table",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "schema": "stg",
+                    "table": "sales"
+                  }
+                }
+              ],
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60
+              }
+            },
+            {
+              "name": "MergeSales",
+              "type": "SqlServerStoredProcedure",
+              "dependsOn": [
+                {
+                  "activity": "LoadStaging",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "storedProcedureName": "dw.usp_merge_sales",
+                "storedProcedureParameters": {
+                  "file": {
+                    "value": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  }
+                }
+              },
+              "linkedServiceName": {
+                "referenceName": "ls_sql",
+                "type": "LinkedServiceReference"
+              },
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60
+              }
+            },
+            {
+              "name": "ArchiveCopy",
+              "type": "Copy",
+              "dependsOn": [
+                {
+                  "activity": "MergeSales",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "source": {
+                  "type": "BinarySource",
+                  "storeSettings": {
+                    "type": "AzureBlobFSReadSettings"
+                  }
+                },
+                "sink": {
+                  "type": "BinarySink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "sales",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": {
+                      "value": "@concat('archive/', formatDateTime(utcNow(), 'yyyy/MM/dd'))",
+                      "type": "Expression"
+                    },
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60
+              }
+            },
+            {
+              "name": "ArchiveDelete",
+              "type": "Delete",
+              "dependsOn": [
+                {
+                  "activity": "ArchiveCopy",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "dataset": {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "sales",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                },
+                "enableLogging": false,
+                "storeSettings": {
+                  "type": "AzureBlobFSReadSettings"
+                }
+              }
+            }
+          ],
+          "ifFalseActivities": [
+            {
+              "name": "RejectCopy",
+              "type": "Copy",
+              "dependsOn": [],
+              "typeProperties": {
+                "source": {
+                  "type": "BinarySource",
+                  "storeSettings": {
+                    "type": "AzureBlobFSReadSettings"
+                  }
+                },
+                "sink": {
+                  "type": "BinarySink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "sales",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "rejected",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60
+              }
+            },
+            {
+              "name": "RejectDelete",
+              "type": "Delete",
+              "dependsOn": [
+                {
+                  "activity": "RejectCopy",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "dataset": {
+                  "referenceName": "ds_landing_binary",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "sales",
+                    "file": {
+                      "value": "@pipeline().parameters.file",
+                      "type": "Expression"
+                    }
+                  }
+                },
+                "enableLogging": false,
+                "storeSettings": {
+                  "type": "AzureBlobFSReadSettings"
+                }
+              }
+            },
+            {
+              "name": "Rejected",
+              "type": "Fail",
+              "dependsOn": [
+                {
+                  "activity": "RejectDelete",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "message": {
+                  "value": "@concat('Wrong number of columns in ', pipeline().parameters.file)",
+                  "type": "Expression"
+                },
+                "errorCode": "BAD_FILE"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "file": {
+        "type": "string"
+      }
+    }
+  }
+}

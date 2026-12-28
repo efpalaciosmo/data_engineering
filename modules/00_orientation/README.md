@@ -39,7 +39,7 @@ course maps to one of those.
 5. Tick the objectives in `docs/certifications/*.md` and update `progress/PROGRESS.md`.
 
 ## 4. Setup checklist
-- [ ] Local environment working: `make setup && make test-solutions` (docs/setup.md)
+- [ ] Local environment working: `make setup`, then `make box CMD="make test-solutions"` (docs/setup.md)
 - [ ] Databricks Free Edition account (free, no card)
 - [ ] Fabric: a sandbox workspace at work, or a 60-day trial (start it when you reach module 11, not before)
 - [ ] Azure subscription with a **budget alert** before creating any paid resource

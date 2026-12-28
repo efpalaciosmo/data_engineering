@@ -1,0 +1,10 @@
+{
+  "name": "m02_metadata_driven",
+  "properties": {
+    "description": "One pipeline that loads every ENABLED table of ctl_tables into dw_<table_name> (autoCreate). load_type 'full': replace the content of the target. load_type 'incremental': upsert on key_column (sink.writeBehavior upsert, sink.upsertSettings.keys). Adding a table must need only a new row in ctl_tables.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "activities": []
+  }
+}

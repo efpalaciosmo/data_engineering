@@ -18,10 +18,15 @@ Python blocks on one page share a namespace. A page with ``<!-- spark -->`` also
 SparkSession: Krishiv (fast, no JVM) when it is installed, else local Spark. Set ``DE_ENGINE`` to choose.
 Lessons only show output that both engines print the same way (``show()``, ``collect()``, schemas).
 
+A page with ``<!-- delta -->`` gets ``spark`` with Delta Lake on the JVM engine (Java 17 or 21; without
+it, run inside the container: ``make box CMD="make docs"``). Those pages run in a second process,
+because one process cannot hold both engines. ``--delta skip`` leaves them out, ``--delta only``
+runs just them.
+
 Usage:
-    python scripts/render_examples.py                 # re-render every lesson
-    python scripts/render_examples.py path/to/page.md # one page
-    python scripts/render_examples.py --check         # fail if any page is out of date (CI)
+    uv run python scripts/render_examples.py                 # re-render every lesson
+    uv run python scripts/render_examples.py path/to/page.md # one page
+    uv run python scripts/render_examples.py --check         # fail if any page is out of date (CI)
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ import contextlib
 import io
 import os
 import re
+import subprocess
 import sys
 import types
 from decimal import Decimal
@@ -45,6 +51,7 @@ BLOCK = re.compile(
 SEED = re.compile(r"<!-- seed: (?P<path>\S+) -->")
 SETUP = re.compile(r"```sql setup\n(?P<code>.*?)```", re.S)
 SPARK_PAGE = "<!-- spark -->"
+DELTA_PAGE = "<!-- delta -->"
 MAX_ROWS = 20
 _SPARK = None
 
@@ -63,6 +70,16 @@ def spark_session():
         from de_course.spark import get_spark
 
         _SPARK = get_spark("lessons", delta=False)
+    return _SPARK
+
+
+def delta_session():
+    global _SPARK
+    if _SPARK is None:
+        os.environ["DE_ENGINE"] = "spark"
+        from de_course.spark import get_spark
+
+        _SPARK = get_spark("lessons")
     return _SPARK
 
 
@@ -127,7 +144,9 @@ def render(path: Path) -> str:
     lesson = types.ModuleType("__lesson__")  # a real module, so dataclasses and pickling work
     sys.modules["__lesson__"] = lesson
     ns: dict = lesson.__dict__
-    if SPARK_PAGE in text:
+    if DELTA_PAGE in text:
+        ns["spark"] = delta_session()
+    elif SPARK_PAGE in text:
         ns["spark"] = spark_session()
 
     def repl(match: re.Match) -> str:
@@ -150,9 +169,22 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--delta", choices=["include", "skip", "only"], default="include", help="pages that need the JVM")
     a = ap.parse_args()
     stale = []
-    for p in pages(a.paths):
+    todo = pages(a.paths)
+    delta = [p for p in todo if DELTA_PAGE in p.read_text()]
+    others = [p for p in todo if p not in delta]
+    status = 0
+    if a.delta == "skip":
+        todo = others
+    elif a.delta == "only":
+        todo = delta
+    elif delta and others:
+        flags = ["--check"] if a.check else []
+        status = subprocess.run([sys.executable, __file__, *flags, *map(str, delta)]).returncode
+        todo = others
+    for p in todo:
         new = render(p)
         if new != p.read_text():
             if a.check:
@@ -167,7 +199,7 @@ def main() -> int:
     if stale:
         print("Out of date (run `make docs`):", *stale, sep="\n  ")
         return 1
-    return 0
+    return status
 
 
 if __name__ == "__main__":

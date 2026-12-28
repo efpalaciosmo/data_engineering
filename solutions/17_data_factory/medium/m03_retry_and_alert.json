@@ -1,0 +1,100 @@
+{
+  "name": "m03_retry_and_alert",
+  "properties": {
+    "description": "Copy customers into dw_customers (autoCreate, safe to rerun). The activity is named CopyCustomers and retries twice. If it still fails, call usp_log(pipeline_name, activity_name, message) with the error message of the activity, and the pipeline must still END AS FAILED.",
+    "annotations": [
+      "lesson 4"
+    ],
+    "activities": [
+      {
+        "name": "CopyCustomers",
+        "type": "Copy",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT * FROM customers"
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "tableOption": "autoCreate",
+            "preCopyScript": "DROP TABLE IF EXISTS dw_customers"
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sink",
+            "type": "DatasetReference",
+            "parameters": {
+              "table": "dw_customers"
+            }
+          }
+        ],
+        "policy": {
+          "retry": 2,
+          "retryIntervalInSeconds": 30
+        }
+      },
+      {
+        "name": "LogFailure",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "CopyCustomers",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "storedProcedureName": "usp_log",
+          "storedProcedureParameters": {
+            "pipeline_name": {
+              "value": {
+                "value": "@pipeline().Pipeline",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "activity_name": {
+              "value": "CopyCustomers",
+              "type": "String"
+            },
+            "message": {
+              "value": {
+                "value": "@activity('CopyCustomers').error.message",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        }
+      },
+      {
+        "name": "Rethrow",
+        "type": "Fail",
+        "dependsOn": [
+          {
+            "activity": "LogFailure",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "message": {
+            "value": "@activity('CopyCustomers').error.message",
+            "type": "Expression"
+          },
+          "errorCode": "500"
+        }
+      }
+    ]
+  }
+}

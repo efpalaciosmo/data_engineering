@@ -1,0 +1,288 @@
+{
+  "name": "pl_open_data",
+  "properties": {
+    "description": "Page through a datos.gov.co dataset into the lake, stage it, then merge into dw.",
+    "activities": [
+      {
+        "name": "CountRows",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "DelimitedTextSource",
+            "storeSettings": {
+              "type": "HttpReadSettings",
+              "requestMethod": "GET"
+            },
+            "formatSettings": {
+              "type": "DelimitedTextReadSettings"
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_datos_csv",
+            "type": "DatasetReference",
+            "parameters": {
+              "relativeUrl": {
+                "value": "@concat(pipeline().parameters.dataset, '.csv?$select=count(*)', if(empty(pipeline().parameters.filter), '', concat('&$where=', uriComponent(pipeline().parameters.filter))))",
+                "type": "Expression"
+              }
+            }
+          },
+          "firstRowOnly": true
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      },
+      {
+        "name": "Pages",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "CountRows",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@range(0, div(add(int(activity('CountRows').output.firstRow.count), sub(pipeline().parameters.page_size, 1)), pipeline().parameters.page_size))",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "PageToLake",
+              "type": "Copy",
+              "dependsOn": [],
+              "typeProperties": {
+                "source": {
+                  "type": "DelimitedTextSource",
+                  "storeSettings": {
+                    "type": "HttpReadSettings",
+                    "requestMethod": "GET"
+                  },
+                  "formatSettings": {
+                    "type": "DelimitedTextReadSettings"
+                  }
+                },
+                "sink": {
+                  "type": "ParquetSink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  },
+                  "formatSettings": {
+                    "type": "ParquetWriteSettings"
+                  }
+                },
+                "enableStaging": false
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_datos_csv",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "relativeUrl": {
+                      "value": "@concat(pipeline().parameters.dataset, '.csv?$order=:id&$limit=', string(pipeline().parameters.page_size), '&$offset=', string(mul(item(), pipeline().parameters.page_size)), if(empty(pipeline().parameters.columns), '', concat('&$select=', pipeline().parameters.columns)), if(empty(pipeline().parameters.filter), '', concat('&$where=', uriComponent(pipeline().parameters.filter))))",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_lake_parquet",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": {
+                      "value": "@concat('raw/', pipeline().parameters.name, '/run=', pipeline().RunId)",
+                      "type": "Expression"
+                    },
+                    "file": {
+                      "value": "@concat('page_', string(item()), '.parquet')",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Stage",
+        "type": "Copy",
+        "dependsOn": [
+          {
+            "activity": "Pages",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "source": {
+            "type": "ParquetSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": true,
+              "wildcardFolderPath": {
+                "value": "@concat('raw/', pipeline().parameters.name, '/run=', pipeline().RunId)",
+                "type": "Expression"
+              },
+              "wildcardFileName": "*.parquet"
+            },
+            "formatSettings": {
+              "type": "ParquetReadSettings"
+            }
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "writeBehavior": "insert",
+            "preCopyScript": {
+              "value": "@concat('DELETE FROM stg.', pipeline().parameters.name)",
+              "type": "Expression"
+            }
+          },
+          "enableStaging": false
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_lake_parquet",
+            "type": "DatasetReference",
+            "parameters": {
+              "folder": {
+                "value": "@concat('raw/', pipeline().parameters.name, '/run=', pipeline().RunId)",
+                "type": "Expression"
+              },
+              "file": "unused"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sql_table",
+            "type": "DatasetReference",
+            "parameters": {
+              "schema": "stg",
+              "table": {
+                "value": "@pipeline().parameters.name",
+                "type": "Expression"
+              }
+            }
+          }
+        ],
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      },
+      {
+        "name": "Merge",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Stage",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "storedProcedureName": "@concat('dw.usp_merge_', pipeline().parameters.name)",
+          "storedProcedureParameters": {}
+        },
+        "linkedServiceName": {
+          "referenceName": "ls_sql",
+          "type": "LinkedServiceReference"
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      },
+      {
+        "name": "Log",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Merge",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "storedProcedureName": "etl.usp_log",
+          "storedProcedureParameters": {
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "source": {
+              "value": {
+                "value": "@pipeline().parameters.name",
+                "type": "Expression"
+              },
+              "type": "String"
+            },
+            "status": {
+              "value": "Succeeded",
+              "type": "String"
+            },
+            "rows": {
+              "value": {
+                "value": "@activity('Stage').output.rowsCopied",
+                "type": "Expression"
+              },
+              "type": "Int64"
+            }
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "ls_sql",
+          "type": "LinkedServiceReference"
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 60
+        }
+      }
+    ],
+    "parameters": {
+      "dataset": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "columns": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "filter": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "page_size": {
+        "type": "int",
+        "defaultValue": 50000
+      }
+    }
+  }
+}

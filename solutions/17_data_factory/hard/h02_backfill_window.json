@@ -1,0 +1,55 @@
+{
+  "name": "h02_backfill_window",
+  "properties": {
+    "description": "A tumbling window load: copy the orders with order_ts >= windowStart and < windowEnd into the existing table dw_orders_history. Any window may be run again, in any order, without duplicating or losing rows.",
+    "annotations": [
+      "lesson 3"
+    ],
+    "parameters": {
+      "windowStart": {
+        "type": "String"
+      },
+      "windowEnd": {
+        "type": "String"
+      }
+    },
+    "activities": [
+      {
+        "name": "CopyWindow",
+        "type": "Copy",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "SELECT * FROM orders WHERE order_ts >= '@{pipeline().parameters.windowStart}' AND order_ts < '@{pipeline().parameters.windowEnd}'",
+              "type": "Expression"
+            }
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "preCopyScript": {
+              "value": "DELETE FROM dw_orders_history WHERE order_ts >= '@{pipeline().parameters.windowStart}' AND order_ts < '@{pipeline().parameters.windowEnd}'",
+              "type": "Expression"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sink",
+            "type": "DatasetReference",
+            "parameters": {
+              "table": "dw_orders_history"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "name": "e03_skip_when_empty",
+  "properties": {
+    "description": "Count the orders placed on or after the parameter 'since'. If there are any, copy them into stg_orders (autoCreate). If there are none, do not copy: call the stored procedure usp_log with pipeline_name, activity_name and message, where the message is: no new orders since <since>.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "parameters": {
+      "since": {
+        "type": "String",
+        "defaultValue": "2024-05-01"
+      }
+    },
+    "activities": [
+      {
+        "name": "CountNew",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "SELECT count(*) AS n FROM orders WHERE order_ts >= '@{pipeline().parameters.since}'",
+              "type": "Expression"
+            }
+          },
+          "dataset": {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "AnyNew",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "CountNew",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@greater(activity('CountNew').output.firstRow.n, 0)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "CopyOrders",
+              "type": "Copy",
+              "dependsOn": [],
+              "typeProperties": {
+                "source": {
+                  "type": "AzureSqlSource",
+                  "sqlReaderQuery": {
+                    "value": "SELECT * FROM orders WHERE order_ts >= '@{pipeline().parameters.since}'",
+                    "type": "Expression"
+                  }
+                },
+                "sink": {
+                  "type": "AzureSqlSink",
+                  "tableOption": "autoCreate"
+                }
+              },
+              "inputs": [
+                {
+                  "referenceName": "ds_source",
+                  "type": "DatasetReference"
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "ds_sink",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "table": "stg_orders"
+                  }
+                }
+              ]
+            }
+          ],
+          "ifFalseActivities": [
+            {
+              "name": "LogNothing",
+              "type": "SqlServerStoredProcedure",
+              "dependsOn": [],
+              "typeProperties": {
+                "storedProcedureName": "usp_log",
+                "storedProcedureParameters": {
+                  "pipeline_name": {
+                    "value": {
+                      "value": "@pipeline().Pipeline",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  },
+                  "activity_name": {
+                    "value": "CountNew",
+                    "type": "String"
+                  },
+                  "message": {
+                    "value": {
+                      "value": "@concat('no new orders since ', pipeline().parameters.since)",
+                      "type": "Expression"
+                    },
+                    "type": "String"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

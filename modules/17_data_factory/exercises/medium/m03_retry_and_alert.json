@@ -1,0 +1,10 @@
+{
+  "name": "m03_retry_and_alert",
+  "properties": {
+    "description": "Copy customers into dw_customers (autoCreate, safe to rerun). The activity is named CopyCustomers and retries twice. If it still fails, call usp_log(pipeline_name, activity_name, message) with the error message of the activity, and the pipeline must still END AS FAILED.",
+    "annotations": [
+      "lesson 4"
+    ],
+    "activities": []
+  }
+}

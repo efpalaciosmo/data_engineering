@@ -1,0 +1,117 @@
+{
+  "name": "m01_incremental_watermark",
+  "properties": {
+    "description": "Incremental load of orders into dw_orders (autoCreate) with a high watermark. Look up the old watermark of 'orders' in ctl_watermark, look up the new one (max order_ts of the source), copy the rows with order_ts > old and <= new, then save the new watermark with usp_set_watermark(table_name, watermark).",
+    "annotations": [
+      "lesson 3"
+    ],
+    "activities": [
+      {
+        "name": "OldWatermark",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT watermark FROM ctl_watermark WHERE table_name = 'orders'"
+          },
+          "dataset": {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "NewWatermark",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT max(order_ts) AS watermark FROM orders"
+          },
+          "dataset": {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "CopyDelta",
+        "type": "Copy",
+        "dependsOn": [
+          {
+            "activity": "OldWatermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "NewWatermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "SELECT * FROM orders WHERE order_ts > '@{activity('OldWatermark').output.firstRow.watermark}' AND order_ts <= '@{activity('NewWatermark').output.firstRow.watermark}'",
+              "type": "Expression"
+            }
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "tableOption": "autoCreate"
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sink",
+            "type": "DatasetReference",
+            "parameters": {
+              "table": "dw_orders"
+            }
+          }
+        ]
+      },
+      {
+        "name": "SaveWatermark",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "CopyDelta",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "storedProcedureName": "usp_set_watermark",
+          "storedProcedureParameters": {
+            "table_name": {
+              "value": "orders",
+              "type": "String"
+            },
+            "watermark": {
+              "value": {
+                "value": "@activity('NewWatermark').output.firstRow.watermark",
+                "type": "Expression"
+              },
+              "type": "String"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

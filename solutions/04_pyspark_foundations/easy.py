@@ -5,7 +5,7 @@ Every function gets ``t``, a dict with the course tables as DataFrames (``t["ord
 Your result must match the reference exactly: column names, types that compare equal, rows and order.
 
 Replace each ``raise NotImplementedError`` with your code, then run:
-    pytest modules/04_pyspark_foundations -k easy
+    uv run pytest modules/04_pyspark_foundations -k easy
 """
 
 from __future__ import annotations

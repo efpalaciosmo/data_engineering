@@ -27,7 +27,7 @@ No: high cardinality → millions of tiny files. Partition only by low-cardinali
 
 6. **Change Data Feed: what and when?**
 <details><summary>Answer</summary>
-Row-level changes (insert, update pre/post image, delete) per commit, enabled by a table property. Use it to propagate changes incrementally to downstream tables, Vector Search indexes, or external systems instead of re-reading everything.
+Row-level changes (insert, update pre/post image, delete) per commit, enabled by a table property. Use it to propagate changes incrementally to downstream tables, AI Search indexes, or external systems instead of re-reading everything.
 </details>
 
 7. **Medallion layers: what does each guarantee?**

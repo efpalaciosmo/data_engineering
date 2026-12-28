@@ -8,5 +8,5 @@
 - **Why it fits:** Genie One instructions are in DP-750, and Lakebase appears in module 16. Databricks
   events sometimes include certification discounts.
 - **Status:** not registered. If you want to go, register yourself on the Databricks events site.
-- **When in the course:** any time; if you have not reached module 10 yet, read module 10 §1.4 and
-  module 16 §1 beforehand (about 1 hour).
+- **When in the course:** any time; if you have not reached module 10 yet, read module 10 lesson 3 and
+  module 16 lesson 1 beforehand (about 1 hour).

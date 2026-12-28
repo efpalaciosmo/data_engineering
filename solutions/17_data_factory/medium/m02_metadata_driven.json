@@ -1,0 +1,169 @@
+{
+  "name": "m02_metadata_driven",
+  "properties": {
+    "description": "One pipeline that loads every ENABLED table of ctl_tables into dw_<table_name> (autoCreate). load_type 'full': replace the content of the target. load_type 'incremental': upsert on key_column (sink.writeBehavior upsert, sink.upsertSettings.keys). Adding a table must need only a new row in ctl_tables.",
+    "annotations": [
+      "lesson 2"
+    ],
+    "activities": [
+      {
+        "name": "Tables",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT * FROM ctl_tables WHERE enabled"
+          },
+          "dataset": {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": false
+        }
+      },
+      {
+        "name": "EachTable",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Tables",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Tables').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "name": "ByLoadType",
+              "type": "Switch",
+              "dependsOn": [],
+              "typeProperties": {
+                "on": {
+                  "value": "@item().load_type",
+                  "type": "Expression"
+                },
+                "cases": [
+                  {
+                    "value": "full",
+                    "activities": [
+                      {
+                        "name": "FullLoad",
+                        "type": "Copy",
+                        "dependsOn": [],
+                        "typeProperties": {
+                          "source": {
+                            "type": "AzureSqlSource",
+                            "sqlReaderQuery": {
+                              "value": "SELECT * FROM @{item().table_name}",
+                              "type": "Expression"
+                            }
+                          },
+                          "sink": {
+                            "type": "AzureSqlSink",
+                            "tableOption": "autoCreate",
+                            "preCopyScript": {
+                              "value": "DROP TABLE IF EXISTS dw_@{item().table_name}",
+                              "type": "Expression"
+                            }
+                          }
+                        },
+                        "inputs": [
+                          {
+                            "referenceName": "ds_source",
+                            "type": "DatasetReference"
+                          }
+                        ],
+                        "outputs": [
+                          {
+                            "referenceName": "ds_sink",
+                            "type": "DatasetReference",
+                            "parameters": {
+                              "table": {
+                                "value": "dw_@{item().table_name}",
+                                "type": "Expression"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "value": "incremental",
+                    "activities": [
+                      {
+                        "name": "Upsert",
+                        "type": "Copy",
+                        "dependsOn": [],
+                        "typeProperties": {
+                          "source": {
+                            "type": "AzureSqlSource",
+                            "sqlReaderQuery": {
+                              "value": "SELECT * FROM @{item().table_name}",
+                              "type": "Expression"
+                            }
+                          },
+                          "sink": {
+                            "type": "AzureSqlSink",
+                            "tableOption": "autoCreate",
+                            "writeBehavior": "upsert",
+                            "upsertSettings": {
+                              "keys": [
+                                {
+                                  "value": "@item().key_column",
+                                  "type": "Expression"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "inputs": [
+                          {
+                            "referenceName": "ds_source",
+                            "type": "DatasetReference"
+                          }
+                        ],
+                        "outputs": [
+                          {
+                            "referenceName": "ds_sink",
+                            "type": "DatasetReference",
+                            "parameters": {
+                              "table": {
+                                "value": "dw_@{item().table_name}",
+                                "type": "Expression"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "defaultActivities": [
+                  {
+                    "name": "UnknownType",
+                    "type": "Fail",
+                    "dependsOn": [],
+                    "typeProperties": {
+                      "message": {
+                        "value": "@concat('unknown load_type ', item().load_type)",
+                        "type": "Expression"
+                      },
+                      "errorCode": "400"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@
 Same rules as easy.py: each function gets ``t`` (the course tables as DataFrames) and returns a
 DataFrame that must match the reference: column names, rows and order.
 
-    pytest modules/04_pyspark_foundations -k medium
+    uv run pytest modules/04_pyspark_foundations -k medium
 """
 
 from __future__ import annotations

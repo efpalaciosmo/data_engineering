@@ -1,0 +1,56 @@
+{
+  "name": "h01_child",
+  "properties": {
+    "description": "Child pipeline of h01_parent: copy the table named by the parameter 'table' into dw_<table> (autoCreate, safe to rerun).",
+    "annotations": [
+      "lesson 4"
+    ],
+    "parameters": {
+      "table": {
+        "type": "String"
+      }
+    },
+    "activities": [
+      {
+        "name": "CopyOne",
+        "type": "Copy",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": {
+              "value": "SELECT * FROM @{pipeline().parameters.table}",
+              "type": "Expression"
+            }
+          },
+          "sink": {
+            "type": "AzureSqlSink",
+            "tableOption": "autoCreate",
+            "preCopyScript": {
+              "value": "DROP TABLE IF EXISTS dw_@{pipeline().parameters.table}",
+              "type": "Expression"
+            }
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_source",
+            "type": "DatasetReference"
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_sink",
+            "type": "DatasetReference",
+            "parameters": {
+              "table": {
+                "value": "dw_@{pipeline().parameters.table}",
+                "type": "Expression"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
