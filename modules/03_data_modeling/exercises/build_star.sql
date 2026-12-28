@@ -1,0 +1,27 @@
+-- Build a star schema from the OLTP tables:
+--   customers(customer_id, email, full_name, city, updated_at)
+--   products(product_id, sku, name, category, unit_price, updated_at)
+--   orders(order_id, customer_id, status, ordered_at, updated_at)
+--   order_lines(order_id, line_no, product_id, quantity, unit_price)
+--
+-- Create these tables (CREATE TABLE ... AS SELECT is fine):
+--
+-- dim_customer(customer_key INT, customer_id INT, full_name TEXT, city TEXT)
+--   customer_key = 1, 2, 3... assigned in customer_id order
+--   plus ONE unknown member: (-1, NULL, 'Unknown', 'Unknown')
+--
+-- dim_product(product_key INT, product_id INT, sku TEXT, name TEXT, category TEXT)
+--   product_key = 1, 2, 3... in product_id order, plus unknown member (-1, NULL, 'Unknown', 'Unknown', 'Unknown')
+--
+-- dim_date(date_key INT, date DATE, year INT, month INT, day INT, day_of_week INT, is_weekend BOOLEAN)
+--   one row per calendar day from the first to the last order date (inclusive, no gaps)
+--   date_key = yyyymmdd as integer (20240131), day_of_week ISO: Monday=1 ... Sunday=7
+--
+-- fact_order_line(order_id INT, line_no INT, date_key INT, customer_key INT, product_key INT,
+--                 quantity INT, unit_price DOUBLE, line_amount DOUBLE)
+--   grain: one row per order line, EXCLUDING cancelled orders
+--   date_key from orders.ordered_at; customer/product not found in the dims -> -1
+--   line_amount = quantity * unit_price (price at time of sale = order_lines.unit_price)
+
+-- your SQL here
+SELECT 1;

@@ -1,0 +1,48 @@
+"""One place to build a local SparkSession that behaves like a tiny Databricks/Fabric cluster.
+
+Why a factory? In production you never call ``SparkSession.builder`` all over your code:
+the platform gives you ``spark``. Locally we emulate that with a single, configured entry point.
+"""
+
+from __future__ import annotations
+
+import glob
+import os
+
+from pyspark.sql import SparkSession
+
+
+def get_spark(app_name: str = "de-course", delta: bool = True, shuffle_partitions: int = 4) -> SparkSession:
+    """Return a local SparkSession.
+
+    - ``shuffle_partitions`` is small on purpose: the default (200) is tuned for clusters and
+      makes tiny local jobs slow. You will revisit this knob in module 12.
+    - Delta jars are resolved from Maven by ``delta-spark``. If you are offline (or behind a
+      proxy that blocks Maven), download the two jars once and point ``DELTA_JARS_DIR`` at them.
+    """
+    builder = (
+        SparkSession.builder.master(os.environ.get("SPARK_MASTER", "local[2]"))
+        .appName(app_name)
+        .config("spark.sql.shuffle.partitions", str(shuffle_partitions))
+        .config("spark.default.parallelism", str(shuffle_partitions))
+        .config("spark.sql.session.timeZone", "UTC")
+        .config("spark.ui.showConsoleProgress", "false")
+        .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "2g"))
+    )
+    if delta:
+        builder = builder.config(
+            "spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension"
+        ).config(
+            "spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog"
+        )
+        jars_dir = os.environ.get("DELTA_JARS_DIR")
+        if jars_dir:
+            jars = ",".join(sorted(glob.glob(os.path.join(jars_dir, "*.jar"))))
+            builder = builder.config("spark.jars", jars)
+        else:
+            from delta import configure_spark_with_delta_pip
+
+            builder = configure_spark_with_delta_pip(builder)
+    spark = builder.getOrCreate()
+    spark.sparkContext.setLogLevel("ERROR")
+    return spark

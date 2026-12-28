@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "de-course"
+version = "0.1.0"
+description = "Hands-on data engineering course: SQL, Python, PySpark, Delta, Databricks and Microsoft Fabric"
+requires-python = ">=3.10"
+dependencies = [
+  "pyspark>=4.0,<4.2",
+  "delta-spark>=4.0,<4.2",
+  "duckdb>=1.1",
+  "pandas>=2.2",
+  "pyarrow>=16",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "chispa>=0.10", "ruff>=0.6", "jupyterlab>=4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --import-mode=importlib"
+testpaths = ["modules", "projects"]
+markers = [
+  "spark: needs a local SparkSession (slower)",
+  "delta: needs Delta Lake jars",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebook sources for Databricks/Fabric: `spark`, `dbutils`, `display` are injected by the runtime.
+"modules/*/labs/*.py" = ["F821", "E501"]
+"modules/13_cicd_and_iac/bundle/src/*.py" = ["F821", "E501"]
+# Exercise stubs import things the learner will need.
+"modules/*/exercises/*.py" = ["F401"]
+# Tests favour readable one-line fixtures over wrapping.
+"**/tests/*.py" = ["E501", "B905"]

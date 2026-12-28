@@ -1,0 +1,62 @@
+// 1
+bikes_raw | top 10 by Timestamp desc
+
+// 2
+bikes_raw
+| summarize events = count(), points = dcount(BikepointID) by Neighbourhood
+| top 5 by events
+
+// 3
+bikes_raw
+| where Timestamp > ago(1h)
+| summarize avg_bikes = avg(No_Bikes) by Neighbourhood, bin(Timestamp, 5m)
+| order by Neighbourhood asc, Timestamp asc
+
+// 4
+bikes_raw | summarize arg_max(Timestamp, *) by BikepointID
+
+// 5
+bikes_raw
+| summarize arg_max(Timestamp, *) by BikepointID
+| where No_Empty_Docks == 0
+| project BikepointID, Street, Neighbourhood, Timestamp
+
+// 6
+bikes_raw
+| where Timestamp > ago(30m)
+| summarize total_bikes = sum(No_Bikes) by bin(Timestamp, 1m)
+| render timechart
+
+// 7
+bikes_raw
+| extend capacity = No_Bikes + No_Empty_Docks
+| extend Occupancy = iff(capacity == 0, real(null), todouble(No_Bikes) / capacity)
+| summarize avg_occupancy = avg(Occupancy) by BikepointID, Street
+| top 10 by avg_occupancy desc
+
+// 8
+let top3 = bikes_raw | summarize c = count() by Neighbourhood | top 3 by c | project Neighbourhood;
+bikes_raw
+| where Timestamp > ago(1h) and Neighbourhood in (top3)
+| make-series events = count() default = 0 on Timestamp from ago(1h) to now() step 1m by Neighbourhood
+| extend (anomalies, score, baseline) = series_decompose_anomalies(events, 1.5)
+| render anomalychart with (anomalycolumns = anomalies)
+
+// 9
+let zones = datatable(Neighbourhood: string, zone: string)
+[
+    "Chelsea", "west",
+    "Westminster", "central",
+    "Islington", "north"
+];
+bikes_raw
+| summarize avg_bikes = avg(No_Bikes) by Neighbourhood
+| join kind=inner zones on Neighbourhood
+| project Neighbourhood, zone, avg_bikes
+
+// 10
+.create-or-alter function with (docstring = "Latest row per station in a neighbourhood") BikesIn(neigh: string) {
+    bikes_raw
+    | where Neighbourhood == neigh
+    | summarize arg_max(Timestamp, *) by BikepointID
+}

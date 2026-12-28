@@ -1,0 +1,8 @@
+# fabric-cicd parameterization: replace dev values with per-environment values at publish time.
+find_replace:
+  # The dev lakehouse id that notebooks reference -> the lakehouse id in each target workspace
+  - find_value: "00000000-0000-0000-0000-000000000001"   # TODO: dev lakehouse GUID
+    replace_value:
+      TEST: "00000000-0000-0000-0000-000000000002"       # TODO
+      PROD: "00000000-0000-0000-0000-000000000003"       # TODO
+  # TODO: add the dev workspace GUID -> per-environment workspace GUIDs

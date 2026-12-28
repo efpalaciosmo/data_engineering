@@ -1,0 +1,27 @@
+// Module 11 · KQL exercises against bikes_raw (Eventstream sample "Bicycles").
+// Typical columns: BikepointID, Street, Neighbourhood, Latitude, Longitude, No_Bikes, No_Empty_Docks, Timestamp
+// Write each query below its question. Solutions: solutions/11_microsoft_fabric/kql_solutions.kql
+
+// 1. The 10 most recent events.
+
+// 2. Number of events and distinct bike points per Neighbourhood, top 5 by events.
+
+// 3. Average No_Bikes per Neighbourhood in 5-minute bins over the last hour.
+
+// 4. For each BikepointID, its latest row (hint: arg_max).
+
+// 5. Stations whose latest No_Empty_Docks = 0 (full stations), with Street.
+
+// 6. A time chart of total No_Bikes per minute for the last 30 minutes (render timechart).
+
+// 7. Add a column Occupancy = No_Bikes / (No_Bikes + No_Empty_Docks), guarding division by zero,
+//    and return the 10 stations with the highest average occupancy.
+
+// 8. Using make-series, the per-minute event count of the last hour for the top 3 neighbourhoods,
+//    then series_decompose_anomalies to flag anomalies.
+
+// 9. Join: create an inline datatable of 3 neighbourhoods with a 'zone' label and join it to the
+//    per-neighbourhood averages (kind=inner).
+
+// 10. Write a function (.create-or-alter function) BikesIn(neigh:string) that returns the latest row
+//     per station in that neighbourhood.

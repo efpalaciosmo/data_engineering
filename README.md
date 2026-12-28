@@ -1,3 +1,77 @@
-# data_engineering
+# Data Engineering on Azure: Databricks, Fabric and Spark
 
-Data engineering on Azure: Databricks, Microsoft Fabric and Spark. Course content arrives through pull requests.
+An interactive, hands-on course that takes you from "I know some Python, SQL and Azure" to
+production-grade data engineering, and maps every topic to four certifications:
+**DP-700** (Fabric Data Engineer), **DP-750** (Azure Databricks Data Engineer),
+**Databricks Data Engineer Associate** and **Professional**.
+
+Theory is concise and links to the best sources: [Mining of Massive Datasets](http://www.mmds.org/)
+for the algorithms and *why*, and the official Microsoft Learn and Databricks documentation for the
+platforms. Practice is real: exercises graded by automated tests, and six projects that look like the
+work you will do on the job.
+
+## How it works
+```
+modules/NN_topic/
+  README.md       theory, resources, certification mapping, self-check
+  exercises/      code you write (stubs with precise specs)
+  tests/          pytest tests that grade your exercises
+  labs/           cloud labs for Databricks Free Edition / Fabric (modules 10, 11)
+solutions/NN_topic/   reference solutions (look only after a real attempt)
+projects/pN_*/        production-style projects with acceptance criteria
+docs/                 setup, study plan, certification maps, interview prep, resources, events
+```
+```bash
+make setup               # local environment (PySpark 4, Delta, DuckDB, pytest)
+make test-solutions      # check your setup: all green
+make test-module M=01_sql_for_data_engineering   # grade your work on one module
+```
+Full setup (local, Databricks Free Edition, Fabric trial, Azure with budget alerts): [docs/setup.md](docs/setup.md).
+
+## Curriculum
+| # | Module | Hands-on | Certs |
+|---|---|---|---|
+| 00 | [Orientation](modules/00_orientation/) | setup | all |
+| 01 | [SQL for data engineering](modules/01_sql_for_data_engineering/) | 6 graded SQL exercises (DuckDB) | all |
+| 02 | [Python for data engineering](modules/02_python_for_data_engineering/) | retries, parsing, validation, incremental state | Pro |
+| 03 | [Data modeling](modules/03_data_modeling/) | build a star schema | all |
+| 04 | [PySpark foundations](modules/04_pyspark_foundations/) · MMDS ch. 2 | 7 graded PySpark exercises | all |
+| 05 | [Delta Lake](modules/05_delta_lake/) | MERGE, SCD2, time travel, CDF, OPTIMIZE | all |
+| 06 | [Ingestion patterns](modules/06_ingestion_patterns/) | incremental files, watermarks, CDC | all |
+| 07 | [Streaming](modules/07_streaming/) · MMDS ch. 4 | watermarks, foreachBatch, Bloom filter, HyperLogLog | all |
+| 08 | [Orchestration](modules/08_orchestration/) | build a mini orchestrator; Lakeflow Jobs, Fabric pipelines | all |
+| 09 | [Data quality and testing](modules/09_data_quality_and_testing/) | expectations, quarantine, schema contracts | all |
+| 10 | [Databricks platform](modules/10_databricks_platform/) | 5 labs: Unity Catalog, Auto Loader, Lakeflow pipelines, Jobs, system tables | DP-750, Databricks |
+| 11 | [Microsoft Fabric](modules/11_microsoft_fabric/) | 5 labs + KQL and T-SQL exercises | DP-700 |
+| 12 | [Performance and cost](modules/12_performance_and_cost/) | join strategies, skew, salting, file sizing | all |
+| 13 | [CI/CD and IaC](modules/13_cicd_and_iac/) | bundles, GitHub Actions, fabric-cicd, Terraform, Bicep | all |
+| 14 | [Governance and security](modules/14_governance_and_security/) | grants, row filters, masks, ABAC, GDPR deletes | DP-750, DP-700 |
+| 15 | [Algorithms at scale](modules/15_algorithms_at_scale_mmds/) · MMDS ch. 3, 5 | MinHash, LSH, PageRank | interviews |
+| 16 | [AI on the lakehouse](modules/16_ai_on_the_lakehouse/) | AI functions, Genie, Vector Search, Lakebase | DP-750, Pro |
+
+## Projects (basic → advanced)
+1. [Batch medallion lakehouse](projects/p1_batch_medallion/) – local, working reference pipeline with tests that you extend
+2. [Incremental ingestion, CDC and SCD2](projects/p2_incremental_cdc_scd2/) – Postgres → lakehouse
+3. [Streaming events](projects/p3_streaming_events/) – Redpanda/Event Hubs → Structured Streaming and Eventstream/KQL
+4. [Production lakehouse on Azure Databricks](projects/p4_azure_databricks_lakehouse/) – UC, Lakeflow, bundles, CI/CD, IaC
+5. [Microsoft Fabric end to end](projects/p5_fabric_end_to_end/) – lakehouse, warehouse, real-time, deployment pipelines
+6. [Capstone: entity resolution at scale](projects/p6_capstone_entity_resolution/) – MinHash-LSH on Spark
+
+## Certifications
+Roadmap and objective-by-objective checklists: [docs/certifications](docs/certifications/README.md).
+Suggested order: **DP-700 first** (you use Fabric at work this year), then Databricks Associate, DP-750,
+and Databricks Professional. A 40-week plan is in [docs/how-to-study.md](docs/how-to-study.md).
+
+## Using AI in this course
+Attempt first, without AI, especially SQL and PySpark you will write in interviews. Use AI afterwards
+to review, explain errors, or generate test data. Details in [docs/how-to-study.md](docs/how-to-study.md#using-ai-without-losing-interview-readiness).
+
+## Also here
+- [Interview prep](docs/interview-prep/README.md): SQL, Spark, Delta, modeling, system design, behavioral
+- [Resources](docs/resources.md): MMDS chapter map, Learn paths, books, practice sites
+- [Optional events](docs/events.md): free Databricks hands-on training on 13 Jan 2027
+- [Progress tracker](progress/PROGRESS.md)
+
+Status: modules 01–09, 12 and 15 have graded local exercises; modules 10, 11, 13, 14 and 16 are
+cloud labs with written solutions; project 1 ships a tested reference pipeline, projects 2–6 are
+specifications with acceptance criteria for you to build.
