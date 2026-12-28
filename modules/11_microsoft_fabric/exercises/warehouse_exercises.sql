@@ -1,0 +1,15 @@
+-- Module 11 · T-SQL exercises for a Fabric Warehouse with the module 03 star schema:
+-- dbo.dim_customer(customer_key, customer_id, name, city, segment)
+-- dbo.dim_product(product_key, product_id, name, category, list_price)
+-- dbo.dim_date(date_key, date, year, month, day_of_week)
+-- dbo.fact_order_line(order_id, line_no, date_key, customer_key, product_key, quantity, unit_price, amount)
+-- Solutions: solutions/11_microsoft_fabric/warehouse_solutions.sql
+
+-- 1. Monthly revenue and month-over-month growth % (LAG).
+-- 2. Top 3 products by revenue in each category (window function, ties included).
+-- 3. A view dbo.vw_customer_360 with first order date, last order date, orders, revenue, avg basket.
+-- 4. A stored procedure dbo.usp_upsert_dim_customer that MERGEs from stg.customers (SCD1).
+-- 5. Load stg.customers with COPY INTO from a CSV in ADLS/OneLake (header row, comma).
+-- 6. Dynamic data masking on dim_customer.name (partial: first letter) and grant UNMASK to role analysts_pii.
+-- 7. Row-level security: users in table dbo.user_city(user_name, city) see only their cities in dim_customer.
+-- 8. Find yesterday's 5 longest-running queries from query insights.

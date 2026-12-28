@@ -1,0 +1,12 @@
+-- Exercise 2: daily revenue, running total and 7-day moving average
+-- Table: orders(order_id INT, store_id INT, order_ts TIMESTAMP, amount DOUBLE)
+-- For each store and each calendar day WITH orders, return:
+--   revenue          = sum(amount) that day
+--   running_revenue  = cumulative revenue for the store up to and including that day
+--   revenue_7d_avg   = average of the DAILY revenue values of the store over the 7 calendar days
+--                      ending that day (days without orders are simply absent, not zeros),
+--                      rounded to 2 decimals
+-- Output columns: store_id, order_date, revenue, running_revenue, revenue_7d_avg
+-- ORDER BY store_id, order_date
+-- Your answer below. Replace the placeholder query.
+SELECT NULL AS todo WHERE FALSE;

@@ -1,0 +1,34 @@
+# Declarative Automation Bundle for the orders pipeline (module 10 code).
+bundle:
+  name: orders_lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for this environment
+    default: workspace
+  landing_path:
+    description: Volume path where raw order files land
+    default: /Volumes/workspace/bronze/landing/orders
+  notification_email:
+    description: Where failure emails go
+    default: you@example.com   # TODO: set per target, never commit a personal address in a public repo
+
+targets:
+  dev:
+    mode: development          # prefixes names with [dev <user>], pauses schedules
+    default: true
+    workspace:
+      host: https://<your-workspace>.cloud.databricks.com   # TODO: Free Edition or adb-xxx.azuredatabricks.net
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-0000000000000000.0.azuredatabricks.net  # TODO
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prod
+      landing_path: /Volumes/prod/bronze/landing/orders
+    # TODO: add run_as with a service_principal_name so prod never runs as a person

@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    orders_pipeline:
+      name: orders_pipeline
+      catalog: ${var.catalog}
+      schema: silver
+      serverless: true
+      libraries:
+        - file:
+            path: ../src/orders_pipeline.py
+      configuration:
+        landing_path: ${var.landing_path}
+      # TODO: set `continuous: false` explicitly and add `channel: CURRENT`
