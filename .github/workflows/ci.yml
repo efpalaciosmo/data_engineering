@@ -43,3 +43,5 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev,krishiv]"
       - run: DE_ENGINE=krishiv DE_TARGET=solutions pytest -q
+      - name: Lesson examples still match their saved output
+        run: DE_ENGINE=krishiv python scripts/render_examples.py --check

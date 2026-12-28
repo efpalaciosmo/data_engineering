@@ -70,7 +70,7 @@ in a timed session (15 minutes each), the way an interview runs.
 ## Extra practice
 
 - [DataLemur](https://datalemur.com/) and [LeetCode SQL 50](https://leetcode.com/studyplan/top-sql-50/):
-  2 problems a day during weeks 2–4, timed.
+  2 problems a day during weeks 1 to 4 of the plan, timed.
 - [DuckDB window functions](https://duckdb.org/docs/sql/functions/window_functions) ·
   [Databricks SQL language reference](https://learn.microsoft.com/azure/databricks/sql/language-manual/) ·
   [T-SQL surface area in Fabric Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area)

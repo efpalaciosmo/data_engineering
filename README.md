@@ -23,19 +23,22 @@ docs/                 setup, study plan, certification maps, interview prep, res
 ```
 ```bash
 make setup               # local environment (PySpark 4, Delta, DuckDB, pytest)
-make test-solutions      # check your setup: all green
+make test-fast           # check your setup in seconds (Krishiv, no Java)
+make test-solutions      # full check on real Spark + Delta
 make test-module M=01_sql_for_data_engineering   # grade your work on one module
 ```
 Full setup (local, Databricks Free Edition, Fabric trial, Azure with budget alerts): [docs/setup.md](docs/setup.md).
+Practice for free: [docs/free-labs.md](docs/free-labs.md) compares the Azure emulators (Azurite, Event Hubs,
+Cosmos DB, Azure SQL container), Databricks Free Edition and the Fabric and Azure trials.
 
 ## Curriculum
 | # | Module | Hands-on | Certs |
 |---|---|---|---|
 | 00 | [Orientation](modules/00_orientation/) | setup | all |
-| 01 | [SQL for data engineering](modules/01_sql_for_data_engineering/) | 6 graded SQL exercises (DuckDB) | all |
-| 02 | [Python for data engineering](modules/02_python_for_data_engineering/) | retries, parsing, validation, incremental state | Pro |
+| 01 | [SQL for data engineering](modules/01_sql_for_data_engineering/) | 9 lessons, cheat sheet, 30 graded exercises easy→hard (DuckDB) | all |
+| 02 | [Python for data engineering](modules/02_python_for_data_engineering/) | 5 lessons, 22 graded exercises easy→hard | Pro |
 | 03 | [Data modeling](modules/03_data_modeling/) | build a star schema | all |
-| 04 | [PySpark foundations](modules/04_pyspark_foundations/) · MMDS ch. 2 | 7 graded PySpark exercises | all |
+| 04 | [PySpark foundations](modules/04_pyspark_foundations/) · MMDS ch. 2 | 5 lessons, cheat sheet, 24 graded exercises easy→hard | all |
 | 05 | [Delta Lake](modules/05_delta_lake/) | MERGE, SCD2, time travel, CDF, OPTIMIZE | all |
 | 06 | [Ingestion patterns](modules/06_ingestion_patterns/) | incremental files, watermarks, CDC | all |
 | 07 | [Streaming](modules/07_streaming/) · MMDS ch. 4 | watermarks, foreachBatch, Bloom filter, HyperLogLog | all |
@@ -60,7 +63,7 @@ Full setup (local, Databricks Free Edition, Fabric trial, Azure with budget aler
 ## Certifications
 Roadmap and objective-by-objective checklists: [docs/certifications](docs/certifications/README.md).
 Suggested order: **DP-700 first** (you use Fabric at work this year), then Databricks Associate, DP-750,
-and Databricks Professional. A 40-week plan is in [docs/how-to-study.md](docs/how-to-study.md).
+and Databricks Professional. An 8-week plan (4 January to 28 February 2027, three exams) is in [docs/how-to-study.md](docs/how-to-study.md).
 
 ## Using AI in this course
 Attempt first, without AI, especially SQL and PySpark you will write in interviews. Use AI afterwards

@@ -53,7 +53,7 @@ sessions, moving average, reconciliation). Interviewers like asking for both.
   [pytest: how to use fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html).
 - *Fluent Python* (Ramalho): the chapters on iterators, generators and decorators.
 - Timed practice: 1 LeetCode easy/medium a day using dictionaries, heaps (`heapq`) and sorting, in
-  weeks 2–4.
+  weeks 1 to 4 of the plan.
 
 ## Certification mapping
 

@@ -1,14 +1,19 @@
 # How to study with this course
 
-## The loop for every module (≈ 1 week at 8–10 h/week)
-1. **Theory (20–30%)** – read the module README, then the linked Microsoft Learn units (official exam
-   content) and the MMDS chapter when there is one. Write 5–10 lines of your own notes.
-2. **Exercises (40%)** – solve `exercises/` until `make test-module M=<module>` is green.
-   Attempt first. Stuck for 30 minutes? Read the hint in the docstring, then the docs, then the solution.
-   After reading a solution, close it and write it again from memory the next day.
-3. **Project milestone (20–30%)** – apply the module in its project. This is what turns knowledge into experience.
-4. **Interview drill (10%)** – answer that module's questions in `docs/interview-prep/` out loud, then compare.
-5. **Track** – tick objectives in `docs/certifications/*.md`, update `progress/PROGRESS.md`.
+## The loop for every lesson
+1. **Read the lesson** (modules 01, 02 and 04 have step-by-step study guides in `lessons/`; the other
+   modules use their README). Run every example and change something: predict the output first.
+2. **Check yourself:** answer the questions at the end of the lesson without looking, then open the answers.
+3. **Exercises:** do the ones the lesson's *Practice* section lists, easy before medium before hard,
+   until the tests pass. Stuck for 30 minutes? Hint in the exercise text, then the lesson, then the
+   docs, then the solution. After reading a solution, close it and rewrite it from memory the next day.
+4. **Platform:** run the same idea on Databricks Free Edition or Fabric (the module's labs). The
+   local engines are for fast feedback; the platforms are what you are certified on.
+5. **Interview drill:** answer that topic's questions in `docs/interview-prep/` out loud.
+6. **Track:** tick the objective in `docs/certifications/*.md` and update `progress/PROGRESS.md`.
+
+Quick commands: `make test-sql` (SQL module), `make test-fast` (everything Krishiv can run, seconds),
+`make test-module M=04_pyspark_foundations`, `make docs` (re-run lesson examples after you edit one).
 
 ## Using AI without losing interview readiness
 You said you want to use AI, but not too much. A rule set that works:
@@ -19,22 +24,35 @@ You said you want to use AI, but not too much. A rule set that works:
 - Never paste company data, credentials or internal code into a public AI tool.
 - Once a week, do 30 minutes of "blank page" practice: write a window-function query or a MERGE from memory.
 
-## Suggested 40-week plan (8–10 h/week)
-| Weeks | Modules / projects | Milestone |
-|---|---|---|
-| 1 | 00 orientation, setup | local tests green, Free Edition account |
-| 2–3 | 01 SQL, 02 Python | |
-| 4 | 03 modeling | |
-| 5–6 | 04 PySpark, 05 Delta | **Project 1** milestones 1–3 |
-| 7–8 | 06 ingestion, 09 quality | Project 1 done |
-| 9–13 | 11 Fabric (start trial wk 9), 13 CI/CD (Fabric part), 14 governance (Fabric part) | **Project 5** |
-| 14 | DP-700 review + practice assessment | **DP-700 exam** (helps you at work this year) |
-| 15–16 | 07 streaming, 08 orchestration | **Project 2** |
-| 17–20 | 10 Databricks, 12 performance | Project 3 |
-| 21–22 | Databricks Associate review | **Databricks Data Engineer Associate** |
-| 23–26 | 13 bundles/IaC, 14 UC governance | Project 4 · **DP-750 exam** (~wk 26) |
-| 27–32 | 15 MMDS, 16 AI | **Project 6** capstone |
-| 33–40 | Professional review, interview prep, portfolio polish | **Databricks Data Engineer Professional** |
+## The 8-week plan (about 15 to 20 h a week)
 
-Why DP-700 first: you will use Fabric at work in the next year, so it pays off immediately and the
-trial capacity fits a focused 6-week block. Adjust freely: the order of modules 07–16 is flexible.
+Starts Monday 4 January 2027 and ends Sunday 28 February 2027. Three exams inside the 8 weeks,
+the Databricks Professional after it. The plan goes deep on what the exams and your job use (SQL,
+PySpark, Delta, Databricks, Fabric) and keeps the rest to what interviews ask.
+
+| Week | Dates | Study | Build | Milestone |
+|---|---|---|---|---|
+| 1 | Jan 4 to 10 | 00 setup; **01 SQL** (9 lessons, 30 exercises); **02 Python** (5 lessons, 22 exercises) | Databricks Free Edition account | `make test-sql` all green |
+| 2 | Jan 11 to 17 | 03 modeling; **04 PySpark** (5 lessons, 24 exercises); **05 Delta** | **Project 1** (batch medallion) | optional: free Databricks training on Wed Jan 13, 6 to 8 AM Bogotá ([events](events.md)) |
+| 3 | Jan 18 to 24 | 06 ingestion; 09 quality and testing; **start the Fabric trial**; 11 Fabric labs 1 to 2 | **Project 2** (incremental, CDC, SCD2) | Fabric trial running |
+| 4 | Jan 25 to 31 | 11 Fabric labs 3 to 5 (Warehouse T-SQL, pipelines, Eventstream and KQL); Fabric parts of 13 CI/CD and 14 governance | **Project 5** (Fabric end to end) | DP-700 practice assessment, first try |
+| 5 | Feb 1 to 7 | DP-700 review: [dp-700.md](certifications/dp-700.md) objective by objective, weak spots only | finish project 5 | **DP-700 exam** (end of week) |
+| 6 | Feb 8 to 14 | **10 Databricks platform** (Unity Catalog, Auto Loader, Lakeflow pipelines and Jobs); 07 streaming; 08 orchestration; 12 performance | **Project 3** (streaming) | |
+| 7 | Feb 15 to 21 | 13 bundles and IaC; 14 Unity Catalog governance; Databricks Associate review | **Project 4** (Azure Databricks production lakehouse) | **Databricks Data Engineer Associate** (end of week) |
+| 8 | Feb 22 to 28 | DP-750 review (Azure-specific parts: networking, Key Vault, Entra, monitoring); 16 AI on the lakehouse; skim 15 MMDS | finish project 4 | **DP-750 exam** (end of week) |
+| after | March | Databricks Professional review; 15 MMDS in depth | **Project 6** capstone | **Databricks Data Engineer Professional** |
+
+How to fit a week of about 18 hours: five weekday sessions of 2 hours (lessons and exercises) and
+one weekend block of 8 hours (projects and platform labs).
+
+Why this order:
+- **SQL and Python first, fast:** you already know both; week 1 fills the gaps the exams and
+  interviews probe (windows, joins at the right grain, idempotent loads).
+- **DP-700 first:** you use Fabric at work this year, so it pays off immediately, and the 60-day Fabric
+  trial fits weeks 3 to 5 with time left for project 5.
+- **Databricks Associate then DP-750:** the Associate checks the platform fundamentals; DP-750 adds the
+  Azure-specific parts on top of the same knowledge, so it comes right after.
+
+If a week slips, move the exam, not the practice: book each exam when its practice assessment is at
+80% or more. DP-750 is a new exam (skills measured as of 14 January 2027); check its Learn page for
+availability before booking. The Professional is a stretch goal after the 8 weeks.
