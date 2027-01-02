@@ -4,4 +4,10 @@
 -- Output columns: name, category, unit_price
 -- ORDER BY: unit_price DESC, name
 -- Write your query below, replacing the placeholder. Run: make test-sql
-SELECT NULL AS todo WHERE FALSE;
+
+SELECT
+	name, category, unit_price
+FROM products
+WHERE unit_price BETWEEN 20 AND 200 AND is_active
+ORDER BY unit_price DESC, name;
+

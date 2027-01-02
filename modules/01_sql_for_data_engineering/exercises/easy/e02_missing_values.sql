@@ -5,4 +5,11 @@
 -- Output columns: customer_id, name, contact, city
 -- ORDER BY: customer_id
 -- Write your query below, replacing the placeholder. Run: make test-sql
-SELECT NULL AS todo WHERE FALSE;
+
+
+SELECT customer_id,
+	name,
+	COALESCE(email, 'no email') AS contact,
+	COALESCE(city, 'unknown') AS city
+FROM customers
+ORDER BY customer_id;
